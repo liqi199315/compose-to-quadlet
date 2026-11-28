@@ -139,64 +139,102 @@ const initialSkips = dependencySkips(initialWarnings);
 const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.defaultInputMode;
 ---
 
-<section aria-label="Quadlet converter workbench" class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
+<section aria-label="Quadlet converter workbench" class="mx-auto max-w-7xl px-4 py-1.5 sm:px-6 lg:px-8">
 	<div
 		data-workbench-root
-		class="min-w-0 rounded-2xl border border-slate-800/90 bg-slate-900/85 p-4 shadow-2xl shadow-slate-950/60 sm:p-6"
+		class="min-w-0 rounded-2xl border border-slate-800/90 bg-slate-900/85 p-3 shadow-2xl shadow-slate-950/60 sm:p-4"
 	>
-		<div class="border-b border-slate-800/90 pb-4">
-			<div class="flex flex-wrap items-center justify-between gap-2">
-				<span class="font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
-					1-Click Stack Quick-Load
+		<div class="flex flex-col gap-2 border-b border-slate-800/90 pb-2.5 lg:flex-row lg:items-center lg:justify-between">
+			<div class="flex min-w-0 flex-wrap items-center gap-1.5">
+				<span class="mr-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-cyan-400">
+					Quick-Load
 				</span>
-				<span class="font-mono text-[11px] text-slate-400">
-					Zero server uploads. Runs locally in browser memory.
-				</span>
-			</div>
-			<div
-				role="group"
-				aria-label="1-Click Stack Quick-Load Pills"
-				class="mt-2.5 flex flex-wrap items-center gap-2"
-			>
-				{
-					QUICK_LOAD_PILLS.map((pill) => {
-						const isActive = pill.id === preset.defaultTemplateId;
-						return (
-							<button
-								type="button"
-								data-template-pill={pill.id}
-								aria-pressed={isActive ? 'true' : 'false'}
-								class={`inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-lg border px-3 py-2 font-mono text-xs font-medium transition-colors ${
-									isActive
-										? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100 shadow-sm shadow-cyan-950/50'
-										: 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-cyan-500/40 hover:bg-slate-900 hover:text-white'
-								}`}
-							>
-								<span
-									class={`h-1.5 w-1.5 shrink-0 rounded-full ${
-										isActive ? 'bg-cyan-300' : 'bg-slate-600'
+				<div
+					role="group"
+					aria-label="1-Click Stack Quick-Load Pills"
+					class="flex flex-wrap items-center gap-1.5"
+				>
+					{
+						QUICK_LOAD_PILLS.map((pill) => {
+							const isActive = pill.id === preset.defaultTemplateId;
+							return (
+								<button
+									type="button"
+									data-template-pill={pill.id}
+									aria-pressed={isActive ? 'true' : 'false'}
+									class={`inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
+										isActive
+											? 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100 shadow-sm shadow-cyan-950/50'
+											: 'border-slate-800 bg-slate-950/90 text-slate-300 hover:border-cyan-500/40 hover:bg-slate-900 hover:text-white'
 									}`}
-									data-pill-dot
-									aria-hidden="true"
-								/>
-								<span class="truncate">{pill.pillLabel}</span>
-							</button>
-						);
-					})
-				}
+								>
+									<span
+										class={`h-1.5 w-1.5 shrink-0 rounded-full ${
+											isActive ? 'bg-cyan-300' : 'bg-slate-600'
+										}`}
+										data-pill-dot
+										aria-hidden="true"
+									/>
+									<span class="truncate">{pill.pillLabel}</span>
+								</button>
+							);
+						})
+					}
+				</div>
+			</div>
+
+			<div
+				data-upload-dropzone
+				data-drag-active="false"
+				class="flex min-w-0 shrink-0 items-center rounded-lg border border-dashed border-slate-700 bg-slate-950/80 transition-all hover:border-cyan-500/60"
+			>
+				<label
+					for="wb-file-upload"
+					class="flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 px-2.5 py-1 text-xs font-medium text-slate-200 hover:text-white"
+				>
+					<span class="inline-flex min-w-0 items-center gap-1.5">
+						<svg
+							class="h-3.5 w-3.5 shrink-0 text-cyan-400"
+							viewBox="0 0 20 20"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.75"
+							aria-hidden="true"
+						>
+							<path
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								d="M10 13V4m0 0L6.75 7.25M10 4l3.25 3.25M4 13.75v1.5A1.75 1.75 0 005.75 17h8.5A1.75 1.75 0 0016 15.25v-1.5"
+							/>
+						</svg>
+						<span data-dropzone-label class="truncate">
+							Drop compose.yaml or browse
+						</span>
+					</span>
+					<span class="shrink-0 rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+						.yml .txt
+					</span>
+				</label>
+				<input
+					id="wb-file-upload"
+					data-testid="file-upload"
+					type="file"
+					accept=".yml,.yaml,.txt"
+					class="sr-only"
+				/>
 			</div>
 		</div>
 
-		<div class="mt-4 grid grid-cols-1 gap-4 border-b border-slate-800/90 pb-5 sm:grid-cols-2 lg:grid-cols-12">
-			<div class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-5">
-				<label for="wb-template-select" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+		<div class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-12">
+			<div class="flex min-w-0 flex-col gap-1 sm:col-span-2 lg:col-span-5">
+				<label for="wb-template-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
 					Sample Stack Template
 				</label>
-				<div class="flex flex-col gap-2 sm:flex-row">
+				<div class="flex flex-col gap-1.5 sm:flex-row">
 					<select
 						id="wb-template-select"
 						data-testid="template-select"
-						class="min-h-11 min-w-0 w-full flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 transition-colors hover:border-slate-600"
+						class="h-9 min-w-0 w-full flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 transition-colors hover:border-slate-600 sm:text-sm"
 					>
 						{
 							TEMPLATE_IDS.map((id) => (
@@ -213,16 +251,16 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 					<button
 						type="button"
 						data-testid="load-template-btn"
-						class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/25 hover:text-white"
+						class="inline-flex h-9 shrink-0 items-center justify-center rounded-lg border border-cyan-500/50 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 transition-colors hover:bg-cyan-500/25 hover:text-white"
 					>
 						Load Template
 					</button>
 				</div>
 			</div>
 
-			<div class="flex min-w-0 flex-col gap-1.5 lg:col-span-3">
-				<label for="wb-stack-name" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
-					Stack Name Prefix
+			<div class="flex min-w-0 flex-col gap-1 lg:col-span-2">
+				<label for="wb-stack-name" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+					Stack Name
 				</label>
 				<input
 					id="wb-stack-name"
@@ -231,19 +269,19 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 					value={preset.defaultOptions.stackName}
 					placeholder="webapp"
 					spellcheck="false"
-					class="min-h-11 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100 placeholder:text-slate-500 transition-colors hover:border-slate-600"
+					class="h-9 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-slate-100 placeholder:text-slate-500 transition-colors hover:border-slate-600 sm:text-sm"
 				/>
 			</div>
 
-			<div class="grid min-w-0 grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:col-span-2 lg:col-span-4">
-				<div class="flex min-w-0 flex-col gap-1.5">
-					<label for="wb-scope-select" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+			<div class="grid min-w-0 grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:col-span-2 lg:col-span-5">
+				<div class="flex min-w-0 flex-col gap-1">
+					<label for="wb-scope-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
 						Install Scope
 					</label>
 					<select
 						id="wb-scope-select"
 						data-testid="scope-select"
-						class="min-h-11 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-slate-100 transition-colors hover:border-slate-600"
+						class="h-9 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 transition-colors hover:border-slate-600 sm:text-sm"
 					>
 						<option
 							value="rootless"
@@ -262,14 +300,14 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 					</select>
 				</div>
 
-				<div class="flex min-w-0 flex-col gap-1.5">
-					<label for="wb-selinux-select" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+				<div class="flex min-w-0 flex-col gap-1">
+					<label for="wb-selinux-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
 						SELinux Mounts
 					</label>
 					<select
 						id="wb-selinux-select"
 						data-testid="selinux-select"
-						class="min-h-11 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-sm text-slate-100 transition-colors hover:border-slate-600"
+						class="h-9 min-w-0 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-100 transition-colors hover:border-slate-600 sm:text-sm"
 					>
 						<option
 							value="none"
@@ -297,79 +335,42 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			</div>
 		</div>
 
-		<div class="flex flex-col gap-3 border-b border-slate-800/90 py-4 xl:flex-row xl:items-center xl:justify-between">
-			<div class="flex flex-wrap items-center gap-2.5">
-				<label class="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
+		<div class="mt-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 pb-2.5">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<label class="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md border border-slate-800 bg-slate-950/90 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
 					<input
 						type="checkbox"
 						data-testid="auto-update-checkbox"
 						checked={preset.defaultOptions.enableAutoUpdate}
-						class="h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
+						class="h-3.5 w-3.5 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
 					/>
 					<span>AutoUpdate=registry</span>
 				</label>
 
-				<label class="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
+				<label class="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md border border-slate-800 bg-slate-950/90 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
 					<input
 						type="checkbox"
 						data-testid="shared-network-checkbox"
 						checked={preset.defaultOptions.generateSharedNetwork}
-						class="h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
+						class="h-3.5 w-3.5 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
 					/>
 					<span>Generate shared .network</span>
 				</label>
 
-				<label class="inline-flex min-h-10 max-w-full cursor-pointer items-center gap-2.5 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
+				<label class="inline-flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md border border-slate-800 bg-slate-950/90 px-2.5 py-1 text-xs font-medium text-slate-200 transition-colors hover:border-cyan-500/40 hover:text-white has-[:checked]:border-cyan-500/50 has-[:checked]:bg-cyan-500/10 has-[:checked]:text-cyan-100">
 					<input
 						type="checkbox"
 						data-testid="extract-secrets-checkbox"
 						checked={preset.defaultOptions.extractSecretsToEnvFile}
-						class="h-4 w-4 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
+						class="h-3.5 w-3.5 shrink-0 rounded border-slate-600 bg-slate-950 text-cyan-400"
 					/>
 					<span>Extract secrets to .env</span>
 				</label>
 			</div>
 
-			<div
-				data-upload-dropzone
-				data-drag-active="false"
-				class="flex min-w-0 items-center rounded-xl border border-dashed border-slate-700 bg-slate-950/80 transition-all hover:border-cyan-500/60"
-			>
-				<label
-					for="wb-file-upload"
-					class="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 hover:text-white"
-				>
-					<span class="inline-flex min-w-0 items-center gap-2">
-						<svg
-							class="h-4 w-4 shrink-0 text-cyan-400"
-							viewBox="0 0 20 20"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							aria-hidden="true"
-						>
-							<path
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								d="M10 13V4m0 0L6.75 7.25M10 4l3.25 3.25M4 13.75v1.5A1.75 1.75 0 005.75 17h8.5A1.75 1.75 0 0016 15.25v-1.5"
-							/>
-						</svg>
-						<span data-dropzone-label class="truncate">
-							Drop compose.yaml / .txt here or browse
-						</span>
-					</span>
-					<span class="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
-						.yml .yaml .txt
-					</span>
-				</label>
-				<input
-					id="wb-file-upload"
-					data-testid="file-upload"
-					type="file"
-					accept=".yml,.yaml,.txt"
-					class="sr-only"
-				/>
-			</div>
+			<span class="font-mono text-[11px] text-slate-400">
+				Zero server uploads. Runs locally in browser memory.
+			</span>
 		</div>
 
 		<div
@@ -377,7 +378,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			data-status={initialResult.ok ? 'ok' : 'error'}
 			role="status"
 			aria-live="polite"
-			class={`mt-4 break-words rounded-lg border px-4 py-2.5 font-mono text-xs ${
+			class={`mt-2 break-words rounded-lg border px-3 py-1.5 font-mono text-xs ${
 				initialResult.ok
 					? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
 					: 'border-rose-500/40 bg-rose-500/15 text-rose-200'
@@ -386,26 +387,9 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			{initialStatusText}
 		</div>
 
-		<div
-			data-testid="unit-summary-pills"
-			aria-label="Generated unit architecture summary"
-			class="mt-3 flex flex-wrap items-center gap-2"
-		>
-			{
-				initialSummaryBadges.map((badge) => (
-					<span
-						data-summary-pill={badge.key}
-						class={`inline-flex max-w-full items-center rounded-md border px-2.5 py-1 font-mono text-xs break-all sm:break-normal ${TONE_CLASSES[badge.tone]}`}
-					>
-						{badge.label}
-					</span>
-				))
-			}
-		</div>
-
 		<ul
 			data-warnings-list
-			class={`mt-3 space-y-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 ${
+			class={`mt-2 space-y-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200 ${
 				initialWarnings.length === 0 ? 'hidden' : ''
 			}`}
 		>
@@ -421,7 +405,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 
 		<div
 			data-dependency-skips
-			class={`mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-100 ${
+			class={`mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-100 ${
 				initialSkips.length === 0 ? 'hidden' : ''
 			}`}
 		>
@@ -446,15 +430,15 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			</ul>
 		</div>
 
-		<div class="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-12">
+		<div class="mt-2.5 grid grid-cols-1 gap-4 lg:grid-cols-12">
 			<div
 				data-input-drop-target
 				data-drag-active="false"
 				class="flex min-w-0 flex-col lg:col-span-5"
 			>
-				<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+				<div class="mb-1.5 flex min-h-8 flex-wrap items-center justify-between gap-2">
 					<label for="wb-compose-input" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
-						Compose YAML or Docker / Podman Run Input
+						Compose YAML or Docker / Podman Run
 					</label>
 					<span
 						data-detected-mode-badge
@@ -466,15 +450,15 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 				<textarea
 					id="wb-compose-input"
 					data-testid="compose-input"
-					rows="22"
+					rows="16"
 					spellcheck="false"
 					placeholder="Paste compose.yaml or docker run command, or drag a .yml file onto this pane..."
-					class="min-h-[360px] w-full flex-1 rounded-lg border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-slate-100 transition-colors sm:min-h-[420px]"
+					class="min-h-[280px] w-full flex-1 rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 transition-colors sm:min-h-[340px]"
 				>{initialRawInput}</textarea>
 			</div>
 
 			<div class="flex min-w-0 flex-col lg:col-span-7">
-				<div class="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+				<div class="mb-1.5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
 					<label for="wb-unit-output" class="text-xs font-semibold uppercase tracking-wider text-slate-300">
 						Generated Quadlet systemd Units
 					</label>
@@ -483,14 +467,14 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 						<button
 							type="button"
 							data-testid="copy-unit-btn"
-							class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+							class="inline-flex min-h-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 transition-colors hover:border-cyan-400/60 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							Copy Active Output
 						</button>
 						<button
 							type="button"
 							data-testid="download-zip-btn"
-							class="inline-flex min-h-10 items-center justify-center rounded-lg bg-cyan-400 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+							class="inline-flex min-h-8 items-center justify-center rounded-lg bg-cyan-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
 						>
 							Download .zip Bundle
 						</button>
@@ -501,7 +485,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 					data-testid="unit-file-tabs"
 					role="tablist"
 					aria-label="Generated Quadlet unit files"
-					class="mb-2 flex flex-wrap items-center gap-1.5"
+					class="mb-1.5 flex flex-wrap items-center gap-1"
 				>
 					{
 						initialResult.ok && (
@@ -511,7 +495,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 									role="tab"
 									aria-selected="true"
 									data-combined-tab="all"
-									class="inline-flex min-h-10 max-w-full items-center truncate rounded-md border border-cyan-400/60 bg-cyan-500/20 px-3 py-2 font-mono text-xs font-semibold text-cyan-200"
+									class="inline-flex min-h-8 max-w-full items-center truncate rounded-md border border-cyan-400/60 bg-cyan-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-cyan-200"
 								>
 									All Files Combined
 								</button>
@@ -521,7 +505,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 										role="tab"
 										aria-selected="false"
 										data-unit-filename={file.filename}
-										class="inline-flex min-h-10 max-w-full items-center truncate rounded-md border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
+										class="inline-flex min-h-8 max-w-full items-center truncate rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white"
 									>
 										{file.filename}
 									</button>
@@ -535,29 +519,48 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 					id="wb-unit-output"
 					data-testid="unit-output"
 					readonly
-					rows="16"
+					rows="15"
 					spellcheck="false"
-					class="min-h-[280px] w-full flex-1 rounded-lg border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed text-emerald-200 sm:min-h-[310px]"
+					class="min-h-[260px] w-full flex-1 rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-emerald-200 sm:min-h-[300px]"
 				>{initialOutputText}</textarea>
+			</div>
+		</div>
 
-				<div class="mt-4 overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
-					<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/70 px-3.5 py-2">
-						<p class="text-xs font-semibold uppercase tracking-wider text-slate-300">
-							systemd Deployment &amp; Reload Commands
-						</p>
-						<button
-							type="button"
-							data-copy-commands-btn
-							class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+		<div class="mt-3 space-y-3 border-t border-slate-800/90 pt-3">
+			<div
+				data-testid="unit-summary-pills"
+				aria-label="Generated unit architecture summary"
+				class="flex flex-wrap items-center gap-1.5"
+			>
+				{
+					initialSummaryBadges.map((badge) => (
+						<span
+							data-summary-pill={badge.key}
+							class={`inline-flex max-w-full items-center rounded-md border px-2 py-0.5 font-mono text-xs break-all sm:break-normal ${TONE_CLASSES[badge.tone]}`}
 						>
-							Copy Commands
-						</button>
-					</div>
-					<pre
-						data-testid="systemd-commands-box"
-						class="max-w-full overflow-x-auto p-3.5 font-mono text-xs leading-relaxed text-cyan-200"
-					>{initialCommandsText}</pre>
+							{badge.label}
+						</span>
+					))
+				}
+			</div>
+
+			<div class="overflow-hidden rounded-lg border border-slate-800 bg-slate-950">
+				<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900/70 px-3 py-1.5">
+					<p class="text-xs font-semibold uppercase tracking-wider text-slate-300">
+						systemd Deployment &amp; Reload Commands
+					</p>
+					<button
+						type="button"
+						data-copy-commands-btn
+						class="inline-flex min-h-8 items-center justify-center rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-semibold text-cyan-200 transition-colors hover:border-cyan-400/60 hover:bg-slate-700 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+					>
+						Copy Commands
+					</button>
 				</div>
+				<pre
+					data-testid="systemd-commands-box"
+					class="max-w-full overflow-x-auto p-3 font-mono text-xs leading-relaxed text-cyan-200"
+				>{initialCommandsText}</pre>
 			</div>
 		</div>
 	</div>
@@ -734,8 +737,8 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 				const isActive = activeId !== null && pillId === activeId;
 				pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
 				pill.className = isActive
-					? 'inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-lg border border-cyan-400/70 bg-cyan-500/20 px-3 py-2 font-mono text-xs font-medium text-cyan-100 shadow-sm shadow-cyan-950/50 transition-colors'
-					: 'inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/90 px-3 py-2 font-mono text-xs font-medium text-slate-300 transition-colors hover:border-cyan-500/40 hover:bg-slate-900 hover:text-white';
+					? 'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-cyan-400/70 bg-cyan-500/20 px-2.5 py-1 font-mono text-xs font-medium text-cyan-100 shadow-sm shadow-cyan-950/50 transition-colors'
+					: 'inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-md border border-slate-800 bg-slate-950/90 px-2.5 py-1 font-mono text-xs font-medium text-slate-300 transition-colors hover:border-cyan-500/40 hover:bg-slate-900 hover:text-white';
 				const dot = pill.querySelector<HTMLElement>('[data-pill-dot]');
 				if (dot) {
 					dot.className = isActive
@@ -751,7 +754,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			for (const badge of badges) {
 				const span = document.createElement('span');
 				span.setAttribute('data-summary-pill', badge.key);
-				span.className = `inline-flex max-w-full items-center rounded-md border px-2.5 py-1 font-mono text-xs break-all sm:break-normal ${TONE_CLASSES[badge.tone]}`;
+				span.className = `inline-flex max-w-full items-center rounded-md border px-2 py-0.5 font-mono text-xs break-all sm:break-normal ${TONE_CLASSES[badge.tone]}`;
 				span.textContent = badge.label;
 				unitSummaryPills.appendChild(span);
 			}
@@ -802,9 +805,9 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			unitFileTabs.replaceChildren();
 
 			const activeTabClass =
-				'inline-flex min-h-10 max-w-full items-center truncate rounded-md border border-cyan-400/60 bg-cyan-500/20 px-3 py-2 font-mono text-xs font-semibold text-cyan-200';
+				'inline-flex min-h-8 max-w-full items-center truncate rounded-md border border-cyan-400/60 bg-cyan-500/20 px-2.5 py-1 font-mono text-xs font-semibold text-cyan-200';
 			const inactiveTabClass =
-				'inline-flex min-h-10 max-w-full items-center truncate rounded-md border border-slate-800 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white';
+				'inline-flex min-h-8 max-w-full items-center truncate rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1 font-mono text-xs text-slate-300 transition-colors hover:border-slate-700 hover:text-white';
 
 			const combinedBtn = document.createElement('button');
 			combinedBtn.type = 'button';
@@ -863,7 +866,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 				const targetDir = getTargetDir(installScope);
 				statusBanner.setAttribute('data-status', 'ok');
 				statusBanner.className =
-					'mt-4 break-words rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 font-mono text-xs text-emerald-200';
+					'mt-2 break-words rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs text-emerald-200';
 				statusBanner.textContent = `Detected mode: ${result.inputMode} | Generated units: ${result.files.length} (${result.serviceCount} ${result.serviceCount === 1 ? 'service' : 'services'}) | Target directory: ${targetDir}`;
 
 				if (detectedModeBadge) {
@@ -882,7 +885,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 			} else {
 				statusBanner.setAttribute('data-status', 'error');
 				statusBanner.className =
-					'mt-4 break-words rounded-lg border border-rose-500/40 bg-rose-500/15 px-4 py-2.5 font-mono text-xs text-rose-200';
+					'mt-2 break-words rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-1.5 font-mono text-xs text-rose-200';
 				statusBanner.textContent = `Conversion error: ${result.error}`;
 				if (detectedModeBadge) {
 					detectedModeBadge.textContent = 'Mode: syntax check';
@@ -910,7 +913,7 @@ const initialDetectedMode = initialResult.ok ? initialResult.inputMode : preset.
 				stackNameInput.value = template.stackName;
 			}
 			if (dropzoneLabel) {
-				dropzoneLabel.textContent = 'Drop compose.yaml / .txt here or browse';
+				dropzoneLabel.textContent = 'Drop compose.yaml or browse';
 			}
 			activeUnitFilename = null;
 			syncQuickLoadPills(selectedId);

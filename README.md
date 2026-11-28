@@ -102,9 +102,9 @@ For the visual interactive workbench with live side-by-side editing, visit **htt
 
 ---
 
-## Hosted Web Workbench (14 Routes)
+## Hosted Web Workbench (21 Routes)
 
-QuadletGen publishes 14 indexed static routes with full E-E-A-T and JSON-LD metadata:
+QuadletGen publishes 21 indexed static routes (18 converter workbench routes and 3 E-E-A-T trust routes) with full JSON-LD metadata:
 
 | Route | Purpose |
 |---|---|
@@ -119,6 +119,13 @@ QuadletGen publishes 14 indexed static routes with full E-E-A-T and JSON-LD meta
 | `/podman-pihole-quadlet/` | Rootless Pi-hole Quadlet on port 53 |
 | `/jellyfin-podman-quadlet/` | Jellyfin Quadlet from an existing docker run template, including `/dev/dri` |
 | `/quadlet-vs-docker-compose/` | Same-stack Quadlet and Docker Compose comparison, linked to the four guides above |
+| `/podman-quadlet-secrets-management/` | Podman Quadlet `Secret=` directives, encrypted storage, and env/mount targets |
+| `/debug-podman-quadlet-systemd-errors/` | 5-level Podman Quadlet diagnostic guide and `quadlet -dryrun` troubleshooting |
+| `/traefik-podman-quadlet-reverse-proxy/` | Traefik v3 reverse proxy with rootless Podman socket and automatic SSL |
+| `/rootless-podman-quadlet-permissions-keep-id/` | Rootless volume permissions, `UserNS=keep-id`, and `subuid` mapping |
+| `/systemd-quadlet-resource-limits-hardening/` | cgroup v2 `MemoryMax` / `CPUQuota` limits and systemd sandboxing |
+| `/docker-compose-to-podman-quadlet-migration-guide/` | Production migration playbook with volume tar transfers and Ansible workflow |
+| `/docker-compose-volumes-to-quadlet/` | Compose short/long volumes syntax mapped to `Volume=` and `.volume` units |
 | `/about/` | Engineering methodology, Podman 4.4+/5.x specs, and `hello@quadletgen.com` |
 | `/privacy/` | Zero-upload privacy guarantee and data handling policy |
 | `/terms/` | MIT license terms, staging verification duties, and affiliate disclosures |

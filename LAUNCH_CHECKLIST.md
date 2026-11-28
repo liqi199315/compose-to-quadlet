@@ -9,15 +9,15 @@ Operator checklist for launching **QuadletGen** (`https://quadletgen.com`) from 
 Run the full verification suite from `/Users/dake/Projects/aiapp/30_products/compose-to-quadlet` before deploying:
 
 ```bash
-PUBLIC_SITE_URL=https://quadletgen.com npm run verify:all
+PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all
 ```
 
 Confirm all four gates pass:
-- [ ] `npm test` passes all Vitest parser, formatter, packager, and CLI specs.
-- [ ] `npm run build` runs `astro build`, then `npm run release:manifest`, and outputs all 14 route HTML files plus `404.html`, `sitemap-index.xml`, `robots.txt`, `llms.txt`, `_headers`, `og-image.svg`, `og-image.png`, `github-social-preview.png`, `site.webmanifest`, `indexnow-key.txt`, `c9d2e4f73a814b629d4c35e8f2a16c53.txt`, and `release.json` into `dist/`.
-- [ ] `dist/release.json` `project`, `siteUrl`, `routeCount`, and `routes` match `dist/sitemap-0.xml` (currently `routeCount: 14`). `npm run release:check` compares that manifest with the live sitemap. Exit `0` with `pending_live_manifest` means the live site has no `release.json` yet, so the live commit is not proven.
-- [ ] `npm run seo:check` (`scripts/seo-preflight.mjs`) reports `ok: true`, `routesChecked: 14`, valid `og:image` ending in `/og-image.png` with PNG magic bytes (>5 KB), dual IndexNow key file, `X-Robots-Tag: noindex` in `_headers`, `Organization` + `BreadcrumbList` on all 14 routes, `WebApplication` + `FAQPage` on all 11 converter routes, resolved internal links, and zero placeholders or long-dashes.
-- [ ] `npm run test:e2e` passes all 7 Playwright Chromium journeys, including `window.dataLayer` (`config` + `quadlet_export`) with `0` external requests on `127.0.0.1`, the five long-tail guides, and `scrollWidth <= 375` on `375x812` mobile viewport.
+- [ ] `npm test` passes all Vitest parser, formatter, packager, analytics, and CLI specs (69 tests across 4 files).
+- [ ] `npm run build` runs `astro build`, then `npm run release:manifest`, and outputs all 21 route HTML files plus `404.html`, `sitemap-index.xml`, `robots.txt`, `llms.txt`, `_headers`, `og-image.svg`, `og-image.png`, `github-social-preview.png`, `site.webmanifest`, `indexnow-key.txt`, `c9d2e4f73a814b629d4c35e8f2a16c53.txt`, and `release.json` into `dist/`.
+- [ ] `dist/release.json` `project`, `siteUrl`, `routeCount`, and `routes` match `dist/sitemap-0.xml` (currently `routeCount: 21`, `measurementId: G-PK7MR29S6E`). `npm run release:check` compares that manifest with `https://quadletgen.com/release.json`.
+- [ ] `npm run seo:check` (`scripts/seo-preflight.mjs`) reports `ok: true`, `routesChecked: 21`, valid `og:image` ending in `/og-image.png` with PNG magic bytes (>5 KB), dual IndexNow key file, `Content-Security-Policy` + `Strict-Transport-Security` in `_headers`, `Organization` + `BreadcrumbList` on all 21 routes, `WebApplication` + `FAQPage` on all 18 converter routes, resolved internal links, and zero placeholders or long-dashes.
+- [ ] `npm run test:e2e` passes all 8 Playwright Chromium journeys, including `window.dataLayer` (`config` + `quadlet_export`) with `0` external requests on `127.0.0.1`, all 12 long-tail guides, `dependency-skip-list` + ZIP `README.txt`, and `scrollWidth <= 375` on `375x812` mobile viewport.
 
 ---
 
@@ -86,31 +86,14 @@ Confirm all four gates pass:
 - [x] **Bing Webmaster Tools** (2026-11-12):
   - `https://quadletgen.com/` verified. `IsVerified: true` via a Cloudflare unproxied `verify.bing.com` CNAME, under the account linked to `40_shared/bing-webmaster.key`.
   - Sitemap `https://quadletgen.com/sitemap-index.xml` submitted via `SubmitFeed`.
-- [ ] **IndexNow Instant Submission (all 9 canonical routes)**:
-  Run after `https://quadletgen.com/indexnow-key.txt` is live:
+- [ ] **IndexNow Instant Submission (all 21 canonical routes)**:
+  Historical pushes: 2026-11-12 submitted 9 URLs (HTTP `202`), 2026-11-15 submitted 14 URLs (HTTP `200`). Seven newer routes (`/podman-quadlet-secrets-management/`, `/debug-podman-quadlet-systemd-errors/`, `/traefik-podman-quadlet-reverse-proxy/`, `/rootless-podman-quadlet-permissions-keep-id/`, `/systemd-quadlet-resource-limits-hardening/`, `/docker-compose-to-podman-quadlet-migration-guide/`, and `/docker-compose-volumes-to-quadlet/`) still need an IndexNow push.
+  Dry-run and live push after confirming production deploy:
   ```bash
-  INDEXNOW_KEY="$(tr -d '[:space:]' < public/indexnow-key.txt)"
-  curl -i -X POST "https://api.indexnow.org/indexnow" \
-    -H "Content-Type: application/json; charset=utf-8" \
-    -d "{
-      \"host\": \"quadletgen.com\",
-      \"key\": \"${INDEXNOW_KEY}\",
-      \"keyLocation\": \"https://quadletgen.com/indexnow-key.txt\",
-      \"urlList\": [
-        \"https://quadletgen.com/\",
-        \"https://quadletgen.com/podman-quadlet-generator/\",
-        \"https://quadletgen.com/docker-run-to-quadlet-converter/\",
-        \"https://quadletgen.com/rootless-quadlet-selinux-volume-generator/\",
-        \"https://quadletgen.com/immich-nextcloud-vaultwarden-quadlet-templates/\",
-        \"https://quadletgen.com/podlet-online-multi-container-network-packager/\",
-        \"https://quadletgen.com/about/\",
-        \"https://quadletgen.com/privacy/\",
-        \"https://quadletgen.com/terms/\"
-      ]
-    }"
+  node /Users/dake/Projects/aiapp/_ops/research/indie-site-workflow-20261112/tools/ping-indexnow.mjs --dist dist --dry-run
+  node /Users/dake/Projects/aiapp/_ops/research/indie-site-workflow-20261112/tools/ping-indexnow.mjs --dist dist
   ```
-  Confirm HTTP `200` or `202` response from `api.indexnow.org`.
-  Done 2026-11-12 via `ping-indexnow.mjs --dist dist`: HTTP `202`, host `quadletgen.com`, keyLocation `https://quadletgen.com/indexnow-key.txt`, `submittedCount: 9`.
+  Confirm HTTP `200` or `202` response from `api.indexnow.org` with `submittedCount: 21`.
 - [x] Shared reporting sanity checks from `/Users/dake/Projects/aiapp/30_products/compose-to-quadlet` all exited `0` on 2026-11-12: `ga4-report.mjs`, `gsc-report.mjs`, `bing-report.mjs`, and `analytics-registry.test.mjs`.
   ```bash
   npm run ga4:report
@@ -152,4 +135,4 @@ Apply only **after** `https://quadletgen.com/`, `/about/`, `/privacy/`, and `/te
   python3 /Users/dake/Projects/aiapp/_ops/generate-project-index.py
   ```
 - [x] Launch evidence for domain, Worker, email routing, GA4, GSC, Bing Webmaster, sitemap, IndexNow, and `composetoquadlet` in `analytics-sites.yaml` is recorded in `NOW.md` (2026-11-12). `PLAN_90DAY.md` status lines were not edited in this pass. Remaining `[人工]` work is community launch posts from `LAUNCH_KIT.md` (Show HN, r/podman, X, Product Hunt) and VPS affiliate onboarding (DigitalOcean / Vultr). As of 2026-11-15, `gh repo view` reports this repository `PUBLIC` (`isPrivate: false`) at `https://github.com/liqi199315/compose-to-quadlet`. The 2026-11-12 note that it was private is historical.
-- [ ] Freeze `<title>` and `<meta name="description">` tags across all 14 routes for 28 days (`P0-5`) before running CTR experiments. On 2026-11-15 the live sitemap has 14 URLs, matching local `dist/sitemap-0.xml`, and the five long-tail routes return HTTP 200. `npm run release:check` exits 0 with `pending_live_manifest`: live `release.json` is still absent, so the live commit is not proven. Do not treat that status as a commit match.
+- [ ] Freeze `<title>` and `<meta name="description">` tags across all 21 routes for 28 days (`P0-5`) before running CTR experiments. As of 2026-11-28, live `https://quadletgen.com/release.json` reports `commit: b56aa7be61b9bd9f9433e60704d65d3e5fb007c7`, `routeCount: 21`, `measurementId: G-PK7MR29S6E`, matching `sitemap-0.xml`.
