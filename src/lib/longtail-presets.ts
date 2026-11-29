@@ -535,9 +535,9 @@ sudo setsebool -P container_use_dri_devices 1`,
 		path: '/quadlet-vs-docker-compose/',
 		navLabel: 'vs Compose',
 		h1: 'Quadlet vs Docker Compose',
-		seoTitle: 'Quadlet vs Docker Compose | Side-by-Side Convert | QuadletGen',
+		seoTitle: 'Podman Quadlet vs Docker Compose | Convert in Browser',
 		metaDescription:
-			'Compare Quadlet vs Docker Compose on one Caddy and whoami stack. Convert it in the browser, then open the healthcheck, boot, Pi-hole, and Jellyfin guides.',
+			'Compare Podman Quadlet vs Docker Compose side by side, then convert a Compose file to systemd units in your browser. No upload, download a zip of the units.',
 		primaryKeyword: 'quadlet vs docker compose',
 		heroSummary:
 			'Use Compose on the machine where you edit the stack every day. Use Quadlet on the machine that must come back after a reboot without a compose process. The workbench is loaded with one Caddy plus whoami stack so you can compare the YAML with the generated units and export them in one click.',
