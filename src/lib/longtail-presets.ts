@@ -16,9 +16,9 @@ export const LONGTAIL_PRESETS: QuadletRoutePreset[] = [
 		path: '/quadlet-depends-on-healthcheck/',
 		navLabel: 'Health Depends',
 		h1: 'Quadlet depends_on with condition service_healthy',
-		seoTitle: 'Quadlet depends_on Healthcheck | Notify=healthy | QuadletGen',
+		seoTitle: 'Podman Quadlet depends on Healthcheck | Convert in Browser',
 		metaDescription:
-			'Map Compose depends_on condition service_healthy to Quadlet After=, Requires=, and Notify=healthy. Paste a healthcheck stack and export the units in the browser.',
+			'Turn Compose depends_on healthcheck into Podman Quadlet After= and Notify=healthy. Paste a stack in your browser, no upload, and download a zip of the units.',
 		primaryKeyword: 'quadlet depends on healthcheck',
 		heroSummary:
 			'Compose condition service_healthy does not become a single Quadlet key. The dependency unit needs Notify=healthy plus a HealthCmd, and the application unit needs After= and Requires=. Paste the sample or your own snippet, then copy or download the units. The export stays in this browser.',
