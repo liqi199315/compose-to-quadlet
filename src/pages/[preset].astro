@@ -123,6 +123,41 @@ const exampleOutput =
 		)
 	}
 
+
+	{
+		preset.slug === 'debug-podman-quadlet-systemd-errors' && (
+			<section aria-labelledby="debug-workflow-heading" class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+				<div class="min-w-0 rounded-xl border border-slate-800 bg-slate-900/60 p-5 sm:p-8">
+					<p class="font-mono text-xs font-semibold uppercase tracking-wider text-cyan-400">Start here</p>
+					<h2 id="debug-workflow-heading" class="mt-2 text-xl font-semibold text-white sm:text-2xl">Debug Quadlet in five steps</h2>
+					<p class="mt-3 text-sm leading-relaxed text-slate-300">Replace example.service with your generated service name. Keep the same rootless user throughout; for rootful units use the system commands shown below.</p>
+					<ol class="mt-5 space-y-5 text-sm leading-relaxed text-slate-300 [overflow-wrap:anywhere]">
+						<li><h3 class="font-semibold text-white">1. Reload the right systemd manager</h3><p>Run systemctl --user daemon-reload for rootless units, or sudo systemctl daemon-reload for rootful units. This invokes the generator again.</p></li>
+						<li><h3 class="font-semibold text-white">2. Look for the generated service</h3><p>Check /run/user/$(id -u)/systemd/generator/ for rootless or /run/systemd/generator/ for rootful. A missing .service points to a discovery or generator problem.</p></li>
+						<li><h3 class="font-semibold text-white">3. Inspect generator errors</h3><p>Run /usr/lib/systemd/user-generators/podman-user-generator --dryrun as the rootless user, or sudo /usr/lib/systemd/system-generators/podman-system-generator --dryrun for rootful units. Read stderr for parsing errors. Paths vary by distribution; the upstream alternative for rootless is /usr/lib/systemd/system-generators/podman-system-generator --user --dryrun.</p></li>
+						<li><h3 class="font-semibold text-white">4. Inspect the compiled unit</h3><p>Run systemctl --user cat example.service to see the generated service and drop-ins. For rootful units use sudo systemctl cat example.service. Check the image, mounts, and ExecStart before editing the source Quadlet.</p></li>
+						<li><h3 class="font-semibold text-white">5. Read the startup journal</h3><p>Run journalctl --user -u example.service -e, or sudo journalctl -u example.service -e for rootful units. Look for status 125 and the preceding Podman error, then fix the reported image, mount, port, or other startup failure.</p></li>
+					</ol>
+					<h2 id="debug-symptoms-heading" class="mt-9 text-xl font-semibold text-white sm:text-2xl">Quadlet error symptoms and fixes</h2>
+					<div class="mt-4 max-w-full overflow-x-auto rounded-lg border border-slate-800 bg-slate-950/70" role="region" aria-labelledby="debug-symptoms-heading" tabindex="0">
+						<table class="w-full min-w-[640px] border-collapse text-left text-sm">
+							<thead><tr class="border-b border-slate-800 text-slate-300"><th scope="col" class="p-4">Symptom</th><th scope="col" class="p-4">Likely cause and fix</th></tr></thead>
+							<tbody class="divide-y divide-slate-800 text-slate-300">
+								<tr><th scope="row" class="p-4 text-white">Unit not found after reload</th><td class="p-4">Check the generator dry run for unsupported keys or syntax errors. Use the correct Quadlet extension, such as .container, in a searched directory, then reload.</td></tr>
+								<tr><th scope="row" class="p-4 text-white">Exit code 125</th><td class="p-4">Podman could not run the container. Read the journal for the specific error, such as an image pull failure, invalid option, mount, or occupied port.</td></tr>
+								<tr><th scope="row" class="p-4 text-white">Rootless or rootful unit missing</th><td class="p-4">Use ~/.config/containers/systemd/ with the same user manager for rootless, or /etc/containers/systemd/ with the system manager for rootful. Reload the matching manager.</td></tr>
+								<tr><th scope="row" class="p-4 text-white">SELinux permission denied</th><td class="p-4">Check AVC denials and host ownership. For suitable bind mounts, use :Z for a private label or :z for a shared label; relabel only paths safe to change. See the <a href="/rootless-quadlet-selinux-volume-generator/" class="text-cyan-300 underline">SELinux volume guide</a>.</td></tr>
+								<tr><th scope="row" class="p-4 text-white">Container stops after logout</th><td class="p-4">For a rootless user service that must run without a login session, enable lingering with loginctl enable-linger USER. Check the <a href="/quadlet-not-starting-on-boot/" class="text-cyan-300 underline">boot and linger guide</a> for startup setup.</td></tr>
+								<tr><th scope="row" class="p-4 text-white">Dependency starts too late</th><td class="p-4">After= and Requires= order startup but do not guarantee readiness or completion. For a supported healthcheck, configure Notify=healthy on the dependency and verify its health; see the <a href="/quadlet-depends-on-healthcheck/" class="text-cyan-300 underline">healthcheck guide</a>.</td></tr>
+							</tbody>
+						</table>
+					</div>
+					<p class="mt-4 text-sm text-slate-300">Need to regenerate units? Use the <a href="/" class="text-cyan-300 underline">browser-local Compose to Quadlet workbench</a> and inspect the result before installing it.</p>
+				</div>
+			</section>
+		)
+	}
+
 	{
 		preset.guideSections && preset.guideSections.length > 0 && (
 			<div class="mx-auto max-w-7xl space-y-6 px-4 py-2 sm:px-6 lg:px-8">
