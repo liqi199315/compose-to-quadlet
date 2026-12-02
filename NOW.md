@@ -1,5 +1,11 @@
 # NOW.md
 
+## 本地排障页优化（2026-12-02）
+
+- 在独立任务分支补充 Quadlet 五步排障、六类症状及修复对照和相关内链；所有既有页面标题保持不变，冻结至 2026-12-10。本次仅本地变更，尚未发布，搜索排名效果待上线后观察。
+- 本地验证：设置正式站点 URL 与 GA4 ID 后，`npm run verify:all` 退出码 0（69 项单元测试、21 路由 SEO 检查、8 项浏览器测试）；额外检查排障页 375x812 与 1440x900，手机页面宽度 375，表格在容器内横向滚动。
+- 工作树不符合共享发布清单工具的主仓路径要求，验证时通过工作树内临时适配器核对 Git 共享仓库身份并调用原清单生成函数；直接运行原命令会在该路径检查处失败。临时适配器未提交。
+
 ## 当前阶段（2026-11-28）
 
 - **当前线上与本地版本（2026-11-28）**：线上 `https://quadletgen.com/release.json` 已于 2026-11-24 部署为 `commit=b56aa7be61b9bd9f9433e60704d65d3e5fb007c7`（Cloudflare Worker `compose-to-quadlet` Version `ed44839f-cfce-49b2-8e7d-52fd0e87e270`，21 条内容路由 = 18 个工具页 + 3 个 E-E-A-T 信任页，`measurementId=G-PK7MR29S6E`，`ahead=0`，`dirtyPaths=[]`）。本地 `HEAD` 与 `origin/main` 均为 `b56aa7b`，当前工作区包含 2026-11-28 首屏转化与核心落地页 UX 收紧优化改动（已通过 `verify:all` 与 `ui-delivery-gate` 多视口核验，尚未 commit、未 push、未部署，待站长确认）。
