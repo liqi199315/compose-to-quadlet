@@ -156,6 +156,7 @@
 | P1-3 | 响应出版商内容增厚与无内耗扩流，新增 6 个高意图深度子路由（Secrets 管理、5 级排障、Traefik 反代、keep-id UID 映射、资源限额加固、Docker 迁移白皮书），为前 6 页补齐深度指南，并通过 `verify:all`，全站扩展至 20 路由 | `[AI]` | `已完成（2026-11-17）` |
 | P1-5 | 按站长明确要求新增 5 个长尾工具页（healthcheck depends、boot linger、Pi-hole、Jellyfin、Quadlet vs Compose），并在转换器中为 `condition: service_healthy` 写出 `Notify=healthy`。此条不是 P1-3 的 GSC 证据触发，不改主增长假设 | `[AI]` | `已完成（2026-11-13）` |
 | P1-6 | 第 1 天基线与去重口径核查：确认 GA4 `quadlet_export` 事件去重口径、标注自测流量、建立 7 天台账 | `[AI]` | `已完成（2026-11-24）` |
+| P1-8 | 外盘工作树发布清单路径修复与工具页重复内容收缩，保留冻结标题及全部路由；独立核验待完成 | `[AI]` | `待办` |
 | P1-7 | 两个真实多容器案例转换验证与 4 项转换缺陷修复（`env_file` 随包与缺文件告警、`--extract-secrets` 冲突改名、`${VAR}` 残留告警、系统 bind mount 跳过 SELinux 自动重打标） | `[AI]` | `已完成（2026-11-24）` |
 | P1-D1 | 若站长选择启用技术社区发布：AI 起草面向 Podman / Fedora / 自托管开发者的纯技术帖草稿（聚焦浏览器本地零上传、自动共享 `.network` 解决 `podlet#190` 跨容器 DNS、SELinux `:Z` 推导），站长用自有账号实名发布并回复评论，7 日后 AI 汇总引流与 `quadlet_export` 导出数据 | `[协作]` | `待办` |
 

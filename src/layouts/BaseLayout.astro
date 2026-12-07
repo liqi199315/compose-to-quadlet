@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import { INTERNAL_TRAFFIC_BOOTSTRAP } from '../lib/internal-traffic';
-import { ROUTE_PRESETS } from '../lib/route-presets';
+import { getRelatedGuideCards, ROUTE_PRESETS } from '../lib/route-presets';
 import type { RouteFaqItem } from '../lib/types';
 
 interface Props {
@@ -43,6 +43,10 @@ const resolvedFaqs = Array.isArray(faqs)
 	: [];
 
 const activePreset = ROUTE_PRESETS.find((route) => route.path === normalizedPath);
+const relatedPaths = new Set(getRelatedGuideCards(normalizedPath).map((card) => card.href));
+const navigationRoutes = normalizedPath === '/' || !activePreset
+	? ROUTE_PRESETS.filter((route) => normalizedPath === '/' || route.path === '/')
+	: ROUTE_PRESETS.filter((route) => route.path === '/' || relatedPaths.has(route.path));
 const PRIMARY_NAV_ITEMS: readonly { slug: string; href: string; label: string }[] = [
 	{ slug: '', href: '/', label: 'Compose' },
 	{ slug: 'docker-run-to-quadlet-converter', href: '/docker-run-to-quadlet-converter/', label: 'Docker Run' },
@@ -343,9 +347,7 @@ y=l.getElementsByTagName(r)[0];if(y&&y.parentNode){y.parentNode.insertBefore(t,y
 								}`}
 							>
 								<span>
-									{isSecondaryGuideActive && activePreset
-										? `${activePreset.navLabel} (18)`
-										: 'All 18 Guides'}
+									{normalizedPath === '/' ? 'All 18 Guides' : 'Related Guides'}
 								</span>
 								<span
 									aria-hidden="true"
@@ -357,7 +359,7 @@ y=l.getElementsByTagName(r)[0];if(y&&y.parentNode){y.parentNode.insertBefore(t,y
 
 							<div class="hidden group-open:grid absolute right-0 top-full z-50 mt-2 w-[34rem] grid-cols-2 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-2xl">
 								{
-									ROUTE_PRESETS.map((route) => {
+									navigationRoutes.map((route) => {
 										const isActive = route.path === normalizedPath;
 										return (
 											<a
@@ -410,7 +412,7 @@ y=l.getElementsByTagName(r)[0];if(y&&y.parentNode){y.parentNode.insertBefore(t,y
 							class="hidden group-open:grid fixed inset-x-4 top-14 z-50 max-h-[75vh] overflow-y-auto gap-1 rounded-xl border border-slate-800 bg-slate-900 p-2 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80"
 						>
 							{
-								ROUTE_PRESETS.map((route) => {
+								navigationRoutes.map((route) => {
 									const isActive = route.path === normalizedPath;
 									return (
 										<a

@@ -703,8 +703,30 @@ const PRESET_BADGE_MAP: Record<string, string> = {
 	'docker-compose-volumes-to-quadlet': 'Volume Syntax',
 };
 
+const RELATED_GUIDES: Record<string, string[]> = {
+	'podman-quadlet-generator': ['quadlet-not-starting-on-boot', 'systemd-quadlet-resource-limits-hardening', 'docker-run-to-quadlet-converter'],
+	'docker-run-to-quadlet-converter': ['podman-quadlet-generator', 'jellyfin-podman-quadlet', 'docker-compose-to-podman-quadlet-migration-guide'],
+	'rootless-quadlet-selinux-volume-generator': ['docker-compose-volumes-to-quadlet', 'rootless-podman-quadlet-permissions-keep-id', 'debug-podman-quadlet-systemd-errors'],
+	'immich-nextcloud-vaultwarden-quadlet-templates': ['podlet-online-multi-container-network-packager', 'podman-quadlet-secrets-management', 'docker-compose-volumes-to-quadlet'],
+	'podlet-online-multi-container-network-packager': ['immich-nextcloud-vaultwarden-quadlet-templates', 'quadlet-depends-on-healthcheck', 'docker-compose-to-podman-quadlet-migration-guide'],
+	'quadlet-depends-on-healthcheck': ['debug-podman-quadlet-systemd-errors', 'quadlet-not-starting-on-boot', 'podlet-online-multi-container-network-packager'],
+	'quadlet-not-starting-on-boot': ['debug-podman-quadlet-systemd-errors', 'podman-quadlet-generator', 'quadlet-depends-on-healthcheck'],
+	'podman-pihole-quadlet': ['quadlet-not-starting-on-boot', 'rootless-podman-quadlet-permissions-keep-id', 'debug-podman-quadlet-systemd-errors'],
+	'jellyfin-podman-quadlet': ['docker-run-to-quadlet-converter', 'rootless-podman-quadlet-permissions-keep-id', 'docker-compose-volumes-to-quadlet'],
+	'quadlet-vs-docker-compose': ['docker-compose-to-podman-quadlet-migration-guide', 'quadlet-depends-on-healthcheck', 'podlet-online-multi-container-network-packager'],
+	'podman-quadlet-secrets-management': ['immich-nextcloud-vaultwarden-quadlet-templates', 'systemd-quadlet-resource-limits-hardening', 'traefik-podman-quadlet-reverse-proxy'],
+	'debug-podman-quadlet-systemd-errors': ['quadlet-not-starting-on-boot', 'quadlet-depends-on-healthcheck', 'rootless-quadlet-selinux-volume-generator'],
+	'traefik-podman-quadlet-reverse-proxy': ['podlet-online-multi-container-network-packager', 'podman-quadlet-secrets-management', 'immich-nextcloud-vaultwarden-quadlet-templates'],
+	'rootless-podman-quadlet-permissions-keep-id': ['rootless-quadlet-selinux-volume-generator', 'docker-compose-volumes-to-quadlet', 'jellyfin-podman-quadlet'],
+	'systemd-quadlet-resource-limits-hardening': ['podman-quadlet-secrets-management', 'podman-quadlet-generator', 'debug-podman-quadlet-systemd-errors'],
+	'docker-compose-to-podman-quadlet-migration-guide': ['docker-compose-volumes-to-quadlet', 'quadlet-vs-docker-compose', 'quadlet-depends-on-healthcheck'],
+	'docker-compose-volumes-to-quadlet': ['rootless-quadlet-selinux-volume-generator', 'rootless-podman-quadlet-permissions-keep-id', 'docker-compose-to-podman-quadlet-migration-guide'],
+};
+
 export function getRelatedGuideCards(currentPath: string): RelatedGuideCard[] {
-	const cards: RelatedGuideCard[] = ROUTE_PRESETS.filter((item) => item.path !== currentPath).map(
+	const slug = currentPath.replace(/^\/+|\/+$/g, '');
+	const related = RELATED_GUIDES[slug];
+	const cards: RelatedGuideCard[] = ROUTE_PRESETS.filter((item) => item.path !== currentPath && (!slug || related?.includes(item.slug))).map(
 		(item) => ({
 			href: item.path,
 			badge: PRESET_BADGE_MAP[item.slug] ?? 'Quadlet Generator',
@@ -714,7 +736,7 @@ export function getRelatedGuideCards(currentPath: string): RelatedGuideCard[] {
 		}),
 	);
 
-	cards.push({
+	if (!slug) cards.push({
 		href: '/about/',
 		badge: 'Architecture & Dry-Run Guide',
 		title: 'QuadletGen Conversion Rules and systemd Dry-Run Verification',
