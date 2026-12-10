@@ -535,7 +535,7 @@ sudo setsebool -P container_use_dri_devices 1`,
 		path: '/quadlet-vs-docker-compose/',
 		navLabel: 'vs Compose',
 		h1: 'Quadlet vs Docker Compose',
-		seoTitle: 'Podman Quadlet vs Docker Compose | Convert in Browser',
+		seoTitle: 'Quadlet vs Docker Compose: Differences and Converter',
 		metaDescription:
 			'Compare Podman Quadlet vs Docker Compose side by side, then convert a Compose file to systemd units in your browser. No upload, download a zip of the units.',
 		primaryKeyword: 'quadlet vs docker compose',
