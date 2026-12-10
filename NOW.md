@@ -107,3 +107,4 @@
 - 待授权：这次没有新的部署缺口。11-28 清单里的 21 条 IndexNow 是否在 12-07 部署后补推，本轮未查。D7、联盟申请和社区帖仍是站长账号动作。
 - 证据：本轮 `git rev-parse HEAD`、`git status -sb`；公开 `https://quadletgen.com/release.json`。线索 `/Volumes/WorkSSD/Scratch/inventory-20261208/s4-独立站.md`。
 - IndexNow：2026-12-08 经站长授权已补推全部 21 条路由（接口返回 HTTP 200，提交前线上密钥文件已核对）；收录效果未核对。覆盖上文「21 条 IndexNow 是否补推本轮未查」。
+- `2026-12-10` `[AI]`: SEO title test live on /quadlet-vs-docker-compose/ only. New title: "Quadlet vs Docker Compose: Differences and Converter" (was "Podman Quadlet vs Docker Compose | Convert in Browser"). Commit 56dfb4f, 21 routes 200, GA4 present, home title unchanged. 28-day window ends 2027-01-07. Success: >=20 impressions and >=1 click; stop-loss: >=20 impressions with 0 clicks, or position worse by >=3. Small sample, directional only.
