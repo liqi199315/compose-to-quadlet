@@ -103,6 +103,12 @@ const structuredData = {
 			},
 			description:
 				'Independent Linux systemd developer utility converting Docker Compose YAML and container CLI flags into Podman Quadlet unit files inside the browser.',
+			sameAs: ['https://github.com/liqi199315/compose-to-quadlet'],
+			contactPoint: {
+				'@type': 'ContactPoint',
+				contactType: 'technical support',
+				email: 'hello@quadletgen.com',
+			},
 		},
 		{
 			'@type': 'BreadcrumbList',
@@ -142,6 +148,21 @@ const structuredData = {
 								text: item.answer,
 							},
 						})),
+					},
+			  ]
+			: []),
+		...(activePreset
+			? [
+					{
+						'@type': 'TechArticle',
+						'@id': `${canonicalUrl}#article`,
+						headline: appName,
+						description,
+						dateModified: '2026-12-15',
+						publisher: {
+							'@id': `${siteOrigin}/#organization`,
+						},
+						mainEntityOfPage: canonicalUrl,
 					},
 			  ]
 			: []),

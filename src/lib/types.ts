@@ -26,6 +26,7 @@ export interface ConversionWarning {
 	message: string;
 	code?: string;
 	impact?: 'skipped' | 'degraded';
+	command?: string;
 }
 
 export type QuadletConversionResult =

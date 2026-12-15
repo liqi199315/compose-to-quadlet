@@ -334,6 +334,10 @@ volumes:
       POSTGRES_USER: secureuser
       POSTGRES_DB: securedb
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: db_password
+        target: db_password
+        mode: "0400"
     volumes:
       - postgres-data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -344,6 +348,10 @@ volumes:
       NODE_ENV: production
       DATABASE_URL: postgres://secureuser@db:5432/securedb
     restart: unless-stopped
+
+secrets:
+  db_password:
+    file: ./db_password.txt
 
 volumes:
   postgres-data:

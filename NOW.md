@@ -1,19 +1,16 @@
 # NOW.md
 
 ## 工作树去重与发布清单修复（2026-12-07）
-
 - 外盘工作树的发布清单入口改为优先查找相对共享路径，缺失时使用本机共享脚本；保留健康检查页现有改动与全部冻结标题。子页目录缩为三个相关指南，通用语法表留在首页。
 - Node 24.16.0、Chrome 本地运行 `verify:all` 通过：69 项单测、21 路由 SEO 检查和 8 项浏览器测试；`release:check` 运行成功，线上路由数匹配。静态相似度门禁从最高 47.60% / 153 对降至 26.05% / 2 对，严格门禁通过。独立全新会话核验待完成；尚未提交、推送或部署。
 - `npm ci` 报告 11 项依赖漏洞（1 low、1 moderate、6 high、3 critical），未在本任务中调整依赖。
 
 ## 本地排障页优化（2026-12-02）
-
 - 在独立任务分支补充 Quadlet 五步排障、六类症状及修复对照和相关内链；所有既有页面标题保持不变，冻结至 2026-12-10。本次仅本地变更，尚未发布，搜索排名效果待上线后观察。
 - 本地验证：设置正式站点 URL 与 GA4 ID 后，`npm run verify:all` 退出码 0（69 项单元测试、21 路由 SEO 检查、8 项浏览器测试）；额外检查排障页 375x812 与 1440x900，手机页面宽度 375，表格在容器内横向滚动。
 - 工作树不符合共享发布清单工具的主仓路径要求，验证时通过工作树内临时适配器核对 Git 共享仓库身份并调用原清单生成函数；直接运行原命令会在该路径检查处失败。临时适配器未提交。
 
 ## 当前阶段（2026-11-28）
-
 - **当前线上与本地版本（2026-11-28）**：线上 `https://quadletgen.com/release.json` 已于 2026-11-24 部署为 `commit=b56aa7be61b9bd9f9433e60704d65d3e5fb007c7`（Cloudflare Worker `compose-to-quadlet` Version `ed44839f-cfce-49b2-8e7d-52fd0e87e270`，21 条内容路由 = 18 个工具页 + 3 个 E-E-A-T 信任页，`measurementId=G-PK7MR29S6E`，`ahead=0`，`dirtyPaths=[]`）。本地 `HEAD` 与 `origin/main` 均为 `b56aa7b`，当前工作区包含 2026-11-28 首屏转化与核心落地页 UX 收紧优化改动（已通过 `verify:all` 与 `ui-delivery-gate` 多视口核验，尚未 commit、未 push、未部署，待站长确认）。
 - **2026-11-28 实测流量与 SERP 状态**：AnySearch 实时 SERP 中 `podlet online` 本站 `/podlet-online-multi-container-network-packager/` 排 **#2**；GSC 28 天曝光 5 天内从 205 涨至 **564**（4 点击）；D1-D4（2026-11-24 至 2026-11-27）GA4 63 会话（58 用户），核心漏斗 `template_loaded=4 -> quadlet_converted=2 -> quadlet_export=0`，外部部署确认数为 0（详见 `/Volumes/WorkSSD/Scratch/astra-7d-sprint/quadlet-7d-tracker.md` 与 `daily-reports/latest.md`）。历史 IndexNow 仅在 2026-11-15 推送过 14 条路由，7 条新增高意图路由待随下次部署一并补推 21 条全量。
 - **2026-11-24 合并与线上同步历史**：本地 `main` 于 2026-11-24 快进合并 `origin/main` `369ae95`（Compose volumes 指南与 podlet / self-hosted 标题修正），叠加 D1-D4 转换缺陷修复、GA4 占位符清理与 `/?internal=1` 内部流量标记，经独立核验 PASS 后推送 `b56aa7b` 并上线。下面 2026-11-15 的 14 路由记录是当次部署历史，不是当前规模。
@@ -38,7 +35,6 @@
 - **报表脚本（2026-11-12）**：`ga4-report.mjs`、`gsc-report.mjs`、`bing-report.mjs`、`analytics-registry.test.mjs` 均退出码 `0`。GitHub 仓库当时仍为私有：`https://github.com/liqi199315/compose-to-quadlet`。这是 2026-11-12 的历史，不是当前状态。
 
 ## 已就绪准产资产清单
-
 - **多模式转换引擎与类型契约（`src/lib/`）**：支持 `compose-yaml` 与 `docker-run` / `podman-run` 输入解析，`rootless` / `rootful` 安装目录切换，`none` / `shared-z` / `private-Z` SELinux 卷重打标，自动合成共享 `.network` 单元解决容器间 DNS 解析（`podlet#190`），敏感环境变量分离至 `.env`，以及纯前端 PKZIP 归档打包。
 - **`depends_on.condition` 映射与跳过清单（2026-11-15）**：数组形式与 `service_started` 只生成启动顺序（`After=` + `Requires=`，`required: false` 时为 `Wants=`）。`service_healthy` 仅在依赖项有可用 `healthcheck.test` 时给依赖单元加 `Notify=healthy`；没有健康检查、`service_completed_successfully`、未知或非法 condition、缺失依赖目标、非法 `depends_on` 形态都会带稳定 `code` 与 `impact: skipped/degraded`。这些条目同时显示在工作台 `dependency-skip-list`，并写入 ZIP 内 `README.txt`。同一依赖被 `service_started` 与 `service_healthy` 混用时按 degraded 提示 `Notify=healthy` 更严格。
 - **21 个静态内容路由（18 个工具页 + 3 个 E-E-A-T 信任与合规页）**：
@@ -74,37 +70,30 @@
 - **发布清单（`release.json`）**：`npm run build` 在 `astro build` 之后执行 `npm run release:manifest`，写入 `dist/release.json`（`project`、`siteUrl`、`routeCount`、`routes` 必须与 `sitemap-0.xml` 一致）。`npm run release:check` 对照线上 sitemap；线上尚无该文件时状态为 `pending_live_manifest`，不能当作线上 commit 已证明。
 
 ## 等待站长完成的清单（`[人工]`）
-
 1. **确认本次首屏收紧改动并授权发布 + IndexNow 21 路由补推（预估 5 分钟）**：审查本地改动与前后对比截图（`/Volumes/WorkSSD/Scratch/indie-3sessions-20261128/quadletgen-verify/`），确认后按 `git push origin main` -> `PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run build && npx wrangler deploy` -> `ping-indexnow.mjs --dist dist`（21 路由）顺序执行。
 2. **2026-11-30 D7 闸门复盘（预估 15 分钟）**：核查 `hello@quadletgen.com`、GitHub Discussions `#30353`、HN `50624636` 的外部部署确认数，并于 12-01 完成 7 天单次窗口 `quadlet_export` 独立用户收口查询（详见 `indexnow-and-d7-checklist.md`）。
 3. **P2-1（联盟账号准备，预估 20 分钟）**：凭已上线的 `/about/`、`/privacy/`、`/terms/` 申请 DigitalOcean 与 Vultr 推广链接（仅交付获批公开 URL）；Hetzner Cloud 自助推荐计划已停，保持无联盟链接。
 4. **社区分发后续（预估 40 分钟）**：按 `LAUNCH_KIT.md` 评估后续合规渠道（GitHub Discussions `#30353` 与 Show HN `50624636` 已于 2026-11-24 发布；Reddit 当前无可用老号继续暂停）。
 
 ## 下一步第一动作
-
 - `[协作]`：站长确认 2026-11-28 首屏转化优化改动后，依次执行 `git commit` / `git push origin main`、带 `PUBLIC_SITE_URL` + `PUBLIC_GA4_MEASUREMENT_ID` 的 Cloudflare Workers 部署、线上 `release:check`，以及 21 条全量路由 IndexNow 补推；2026-11-30 收盘执行 D7 闸门判定。线上当前为 `b56aa7b`（21 路由），历史 IndexNow 仍停留在 2026-11-15 的 14 条。
 
 ## 行动记录
-
-- `2026-11-12` `[AI]`：完成孵化期 MVP 6 路由转换器、Vitest 单测与初始 Playwright 4 条 E2E 闭环。
-- `2026-11-12` `[AI]`：正式迁入 `30_products/compose-to-quadlet/` 并对齐目标域名 `https://quadletgen.com`；新增 `/about/`、`/privacy/`、`/terms/` 三个 E-E-A-T 信任合规页，升级 `scripts/seo-preflight.mjs`（9 路由 + 8 静态产物 + `og:image` + 全量 JSON-LD 门禁）与 `tests/e2e/quadlet.spec.ts`（扩展至 6 条 E2E，覆盖本地 GA4 `dataLayer` 队列零外网泄漏与 `375x812` 移动端响应式体验），并交付 `LAUNCH_CHECKLIST.md`。
-- `2026-11-12` `[AI]`：完成 Slice 3 站点硬化：使用 Playwright 渲染生成 1200x630 `og-image.png` 与 1280x640 `github-social-preview.png`，更新 `BaseLayout.astro` 元标签；更新 `.gitignore` 补充秘密文件防护；在 `public/_headers` 增加 `workers.dev` 与 `pages.dev` 预览域名 `noindex`；创建双重 IndexNow key 文件 `c9d2e4f73a814b629d4c35e8f2a16c53.txt`；使用 esbuild 打包独立 Node ESM CLI `bin/compose-to-quadlet.mjs` 并编写 10 项 Vitest 测试覆盖；升级 `README.md` 与交付 `LAUNCH_KIT.md`；升级 `scripts/seo-preflight.mjs` 断言 PNG 魔数、双重 key 与 headers 防护，并通过 `npm run verify:all` 全量验收。
-- `2026-11-12` `[AI]`：生产上线 `https://quadletgen.com`。GA4 Property `564011383`，Stream `16325768198`，Measurement ID `G-PK7MR29S6E`，Key Event `quadlet_export`。Site Verification DNS_TXT 与 GSC `sc-domain:quadletgen.com` 完成，sitemap PUT 204。IndexNow HTTP 202（9 URL）。构建时 `launch-preflight` 与 `seo:check` 均为 `ok: true`。Wrangler 部署 Version ID `5d9f6d3a-eb30-4899-b80c-e671203e5d13`。六种机器人 UA 对首页均为 HTTP 200，`www` 为 301。
-- `2026-11-12` `[AI]`：核验邮件路由、Bing Webmaster 与共享统计登记。Zone `8abf0febaad1c30746ddce02a50a660f` 为 `active`；Email Routing `enabled: true, status: ready`，`hello@` 与 `privacy@` 转发到 `liqi199315@gmail.com`，MX/SPF/DKIM 锁定且有 `_dmarc` TXT。`composetoquadlet` 已写入 `../../40_shared/analytics-sites.yaml`（`564011383` / `G-PK7MR29S6E` / `sc-domain:quadletgen.com` / `https://quadletgen.com/`）。Bing `IsVerified: true`（未代理 `verify.bing.com` CNAME），sitemap 经 `SubmitFeed` 提交。`ga4-report.mjs`、`gsc-report.mjs`、`bing-report.mjs`、`analytics-registry.test.mjs` 退出码均为 `0`。剩余 `[人工]`：`LAUNCH_KIT.md` 社区首发与 DigitalOcean / Vultr 入驻。
-- `2026-11-12` `[AI]`：上线后最佳实践巡检收口：`wrangler.jsonc` 关闭 `workers_dev` 与 `preview_urls` 并重部署（Version `33147d26-6f16-42e6-a72e-c90d3881c412`，真网验证 `compose-to-quadlet.liqi199315.workers.dev` 已返回 HTTP `404`）；清理 `public/_headers` 无效域名行并对齐 `seo-preflight.mjs` 门禁；通过 GA4 Admin API 注册 `action`、`template` 自定义维度与 `unit_count` 自定义指标；通过 `gh repo edit` 补齐 GitHub 仓库主页、简介与 10 个 Topics，并同步 `PLAN_90DAY.md` 状态。
-- `2026-11-13` `[AI]`：新增 5 个长尾工具页（`/quadlet-depends-on-healthcheck/`、`/quadlet-not-starting-on-boot/`、`/podman-pihole-quadlet/`、`/jellyfin-podman-quadlet/`、`/quadlet-vs-docker-compose/`），写入 sitemap 源与站内导航。转换器在 `depends_on.condition: service_healthy` 且依赖项有 healthcheck 时输出 `Notify=healthy`；Jellyfin 既有 docker run 模板补充 `--userns keep-id` 与 `--group-add keep-groups`。Podman 5.8.10 `quadlet -dryrun -user` 已核验生成单元。未部署，未向 IndexNow 重提 URL。容器未实际启动，主机未重启。
-- `2026-11-13` `[AI]`：接入 512px 站点图标：新增 `public/icon-512.png`、`icon-192.png`、`apple-touch-icon.png`、`favicon-32.png`，`site.webmanifest` 增加 192/512 PNG 图标，`BaseLayout.astro` 增加 PNG favicon 与 apple-touch-icon 引用，结构化数据 `Organization.logo` 改为 `/icon-512.png`；`npm run verify:all` 退出码 `0`（9 路由 SEO 门禁 `ok: true`，6 条 Playwright E2E 全过）。
-- `2026-11-15` `[AI]`：收口 `depends_on.condition` 映射缺口（C06）：`service_healthy` 有可用健康检查时继续输出 `Notify=healthy`；无健康检查、`service_completed_successfully`、未知或非法 condition、缺失目标、非法 `depends_on` 形态改为稳定 `code` + `impact` 警告。工作台新增 `dependency-skip-list`，ZIP（浏览器与 CLI `--zip`）在存在跳过/降级项时写入 `README.txt` 跳过清单。新增 `tests/fixtures/depends-on-conditions.yaml`、`depends-on-invalid.yaml`、`tests/depends-on-conditions.test.ts` 与 Playwright 下载核验。本地 WIP commit `c6ef95f`；`npm run verify:all` 退出码 `0`（Vitest 46 项、14 路由 SEO 门禁 `ok: true`、Playwright 8 项）；`npm run release:check` 状态 `pending_live_manifest`，本地 14 / 线上 14 路由匹配，线上 `release.json` 缺失，commit 未证明。未 push，未部署。
-- `2026-11-15` `[AI]`：独立核验前文档收口。主会话最终 `npm run verify:all` 退出码 `0`（46/46、8/8）；共享 release 测试 9/9。发布核对的本地 commit 记为 `c6ef95f`，不是 `82de93d`。线上 `release.json` 缺失，任何本地 commit 未证明已上线。当前流量改为 2026-11-14 实拉 GA4：56 会话、7 互动、0 `quadlet_export`（两天小样本；GSC / Bing 查询未形成）。2026-11-12 私有仓库句标为当时历史。SEO 附属产物改为 12，含 `release.json`。未改代码与测试，未 commit，未 push，未部署。
 - `2026-11-17` `[AI]`：完成存量 6 个核心页增厚与 6 个高意图长尾子页面扩充。在 `src/lib/route-presets.ts` 为 `/` 及前 5 个核心预设页补齐 800+ 词深度 `guideSections` 与静态输入/输出样例；在 `src/lib/longtail-presets.ts` 与 `src/lib/sample-templates.ts` 新增 6 个深度子页面（`/podman-quadlet-secrets-management/`、`/debug-podman-quadlet-systemd-errors/`、`/traefik-podman-quadlet-reverse-proxy/`、`/rootless-podman-quadlet-permissions-keep-id/`、`/systemd-quadlet-resource-limits-hardening/`、`/docker-compose-to-podman-quadlet-migration-guide/`）；`src/pages/index.astro` 同步支持预渲染样例与深度指南；`tests/e2e/quadlet.spec.ts` 覆盖全部 11 个长尾路由及移动端 375 视口；全站静态路由扩充至 20 条；`npm run verify:all` 退出码 `0`（Vitest 52/52、20 路由 SEO 门禁 `ok: true`、Playwright 8/8 全过）。未 push，未部署。
 - `2026-11-24` `[AI]`：修复 4 个可复现转换缺陷（`src/lib/quadlet-engine.ts`、`src/cli.ts`、`src/lib/zip-packager.ts`、`src/components/QuadletWorkbench.astro`）：`env_file` 随包与缺文件告警、`--extract-secrets` 冲突改名、`${VAR}` 残留告警、系统 bind mount 跳过 SELinux 自动重打标。独立核验发现 `extractSecretsToEnvFile` 下 `${VAR}` 漏报：被提取进 `<stack>.env` 的密钥值不再出现在容器单元正文，扫描因此为空。返工在提取前扫描 environment 值、按 key + 变量去重，浏览器与 CLI `--extract-secrets`（重新 `npm run build:cli`）均产出 `unresolved-variable` 并进入 ZIP `README.txt`；env 文件内容保持字面量，不猜值。新增引擎测试 1 项，`npm test` 68/68；`PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all` 退出码 `0`（SEO `ok: true`，20 路由，Playwright 8/8）。本机无 podman，未做运行时验证。未 commit、未 push、未部署；并行会话的 analytics 未提交改动保持原样。证据：`/Volumes/WorkSSD/Scratch/astra-7d-sprint/slice-g-defect-fixes.md`、`/Volumes/WorkSSD/Scratch/astra-7d-sprint/slice-i-rework.md`。
 - `2026-11-28` `[AI]`：实施首屏转化与核心落地页 UX 收紧优化（`src/layouts/BaseLayout.astro`、`src/pages/index.astro`、`src/pages/[preset].astro`、`src/components/QuadletWorkbench.astro`），并同步 `NOW.md`、`LAUNCH_CHECKLIST.md`、`README.md` 至 21 路由口径。导航栏从 209px 四行折叠收紧为单行 47px（5 个主入口 + `All 18 Guides` `<details>` 展开面板保留全量 18 条内链），收紧 Hero 高度并将长尾页 `provenanceNote` 下移至工作台正下方（保持可见与 E-E-A-T 完整），压缩工作台顶部工具条并将 `unit-summary-pills` 与 `systemd-commands-box` 下移至双栏编辑器下方，同时修复 `/podman-quadlet-secrets-management/` 在 375x812 视口下长指令换行导致的 `body.scrollWidth=444px` 溢出。1280x800 桌面首屏 `[data-testid="compose-input"]` 起始位置显著上移：`/` `946px -> 463px`、`/podlet-online-multi-container-network-packager/` `1020px -> 463px`、`/docker-compose-volumes-to-quadlet/` `1198.5px -> 482.3px`、`/podman-quadlet-secrets-management/` `1189.3px -> 463px`、`/jellyfin-podman-quadlet/` `1154px -> 463px`，全部核心按钮（`load-template-btn`、`copy-unit-btn`、`download-zip-btn`）与实时生成单元输出完整落入 800px 首屏。21 条冻结 `<title>` 零差异（`diffs=[]`）；`PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all` 退出码 `0`（Vitest 69/69、SEO 21 路由 `ok: true`、Playwright 8/8）；`ui_delivery_gate.py`（`audit-assets --check-diff` 与 5 条重点路由 `check-dom` 1280x800/375x812）全部退出码 `0`（PASS）。已产出 21 路由 IndexNow dry-run 载荷与 11-30 D7 复盘检查表。未 commit、未 push、未部署。证据目录：`/Volumes/WorkSSD/Scratch/indie-3sessions-20261128/quadletgen-verify/`。
 
-## 2026-12-08 盘点同步
 
+- *(更早行动记录已自动归档至 `docs/changelog/NOW-archive-*.md`)*
+
+## 2026-12-08 盘点同步
 - 现状：`main` = `origin/main` = `57fb142d7dd3533bf8a96a8c03b61bbc6bd30628`（2026-12-07），工作区干净。公开 GET `https://quadletgen.com/release.json` 的 `source.commit` 与之相同，`builtAt` `2026-12-07T06:38:20.523Z`，21 条路由。12-07 去重已在线上。
 - 更正：文首「尚未提交、推送或部署」，以及「当前阶段」里线上停在 `b56aa7b`（2026-11-24），与本次核对不符。原文保留，不删改。
 - 待授权：这次没有新的部署缺口。11-28 清单里的 21 条 IndexNow 是否在 12-07 部署后补推，本轮未查。D7、联盟申请和社区帖仍是站长账号动作。
 - 证据：本轮 `git rev-parse HEAD`、`git status -sb`；公开 `https://quadletgen.com/release.json`。线索 `/Volumes/WorkSSD/Scratch/inventory-20261208/s4-独立站.md`。
 - IndexNow：2026-12-08 经站长授权已补推全部 21 条路由（接口返回 HTTP 200，提交前线上密钥文件已核对）；收录效果未核对。覆盖上文「21 条 IndexNow 是否补推本轮未查」。
 - `2026-12-10` `[AI]`: SEO title test live on /quadlet-vs-docker-compose/ only. New title: "Quadlet vs Docker Compose: Differences and Converter" (was "Podman Quadlet vs Docker Compose | Convert in Browser"). Commit 56dfb4f, 21 routes 200, GA4 present, home title unchanged. 28-day window ends 2027-01-07. Success: >=20 impressions and >=1 click; stop-loss: >=20 impressions with 0 clicks, or position worse by >=3. Small sample, directional only.
+
+## 2026-12-15 Secrets slice
+- `2026-12-15` `[AI]`：完成 `/podman-quadlet-secrets-management/` 单变量切片。转换器支持 Compose 顶层与服务级 `secrets:` 短语法及长语法（`source`/`target`/`uid`/`gid`/`mode`，`0400`、`0o400`、`"0400"` 归一为四位八进制），生成 `Secret=` 并将 `podman secret create ...` 写入降级提示、`systemd-commands-box` 与 ZIP `README.txt`；`quadlet-secrets` 模板自带 `Secret=db_password,type=mount,target=db_password,mode=0400`；修正默认 file secrets driver 为 base64 编码明文加 0600（`~/.local/share/containers/storage/secrets/filedriver/secretsdata.json`，静态加密需配置 `pass` 或 `shell` driver），补充 `Secret=` 与 `EnvironmentFile=` 对比、rootless uid/gid/mode 排障、shell-history-safe 预置与轮换流程；`BaseLayout.astro` 增加 Organization `sameAs`/`contactPoint` 与工具页 `TechArticle`；`/about/` 增加 GitHub 仓库链接与 secrets 页内链，`podman-quadlet-generator` 与 `debug-podman-quadlet-systemd-errors` 的相关卡片接入 secrets 页。21 条冻结 `seoTitle` 零差异，`/quadlet-vs-docker-compose/` 的 `seoTitle`/`metaDescription`/`h1`/`guideSections`/`faqs`/`technicalNotes` 及相关卡片未改。验证：`PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all` 退出码 0（Vitest 72/72、`seo:check` 21 路由 `ok: true`、Playwright 8/8 含 `375x812` 无溢出），`npx tsc --noEmit` 通过。未 commit、未 push、未部署。
+- AdSense 延后闸门：站点上线满 90 天、近 28 天非品牌自然点击 >= 1,000 且美国流量占比 >= 30% 后再评估接入，当前保持无广告。

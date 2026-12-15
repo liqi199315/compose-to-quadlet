@@ -1,4 +1,4 @@
-import { parse } from 'yaml';
+import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type {
 	ConversionWarning,
 	GeneratedUnitFile,
@@ -36,6 +36,22 @@ interface ServiceDependency {
 	required: boolean;
 }
 
+interface SecretMount {
+	source: string;
+	target?: string;
+	uid?: string;
+	gid?: string;
+	mode?: string;
+	longForm: boolean;
+}
+
+interface SecretDefinition {
+	name: string;
+	file?: string;
+	external: boolean;
+	environment?: string;
+}
+
 interface NormalizedService {
 	name: string;
 	unitName: string;
@@ -44,6 +60,7 @@ interface NormalizedService {
 	ports: string[];
 	volumes: VolumeMount[];
 	tmpfs: string[];
+	secrets: SecretMount[];
 	environment: EnvEntry[];
 	envFiles: string[];
 	networks: string[];
@@ -72,6 +89,7 @@ interface NormalizedStack {
 	services: NormalizedService[];
 	namedVolumes: Set<string>;
 	externalVolumes: Set<string>;
+	secrets: Map<string, SecretDefinition>;
 	hasExplicitNetworks: boolean;
 	warnings: ConversionWarning[];
 }
@@ -310,6 +328,7 @@ function createEmptyService(name: string): NormalizedService {
 		ports: [],
 		volumes: [],
 		tmpfs: [],
+		secrets: [],
 		environment: [],
 		envFiles: [],
 		networks: [],
@@ -487,6 +506,7 @@ function parseDockerRunInput(rawInput: string, defaultStackName: string): ParseR
 		services: [service],
 		namedVolumes: new Set<string>(),
 		externalVolumes: new Set<string>(),
+		secrets: new Map<string, SecretDefinition>(),
 		hasExplicitNetworks: false,
 		warnings: [],
 	};
@@ -673,9 +693,14 @@ function applyMountFlag(service: NormalizedService, rawMount: string, stack: Nor
 }
 
 function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult<NormalizedStack> {
+	let docNode: ReturnType<typeof parseDocument>;
 	let doc: unknown;
 	try {
-		doc = parse(rawInput);
+		docNode = parseDocument(rawInput);
+		if (docNode.errors.length > 0) {
+			throw docNode.errors[0];
+		}
+		doc = docNode.toJS();
 	} catch (err) {
 		const message = err instanceof Error ? err.message : 'Invalid YAML syntax.';
 		return {
@@ -703,6 +728,7 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 		services: [],
 		namedVolumes: new Set<string>(),
 		externalVolumes: new Set<string>(),
+		secrets: new Map<string, SecretDefinition>(),
 		hasExplicitNetworks: false,
 		warnings: [],
 	};
@@ -722,10 +748,28 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 	}
 
 	if (isRecord(doc.secrets)) {
-		stack.warnings.push({
-			field: 'secrets',
-			message: 'Top-level Compose secrets require podman secret create commands and Secret= directives in [Container].',
-		});
+		for (const [secretName, secretConfig] of Object.entries(doc.secrets)) {
+			const name = secretName.trim();
+			if (!name) {
+				continue;
+			}
+			const definition: SecretDefinition = { name, external: false };
+			if (isRecord(secretConfig)) {
+				if (typeof secretConfig.file === 'string' && secretConfig.file.trim()) {
+					definition.file = secretConfig.file.trim();
+				}
+				if (
+					typeof secretConfig.environment === 'string' &&
+					secretConfig.environment.trim()
+				) {
+					definition.environment = secretConfig.environment.trim();
+				}
+				if (secretConfig.external === true) {
+					definition.external = true;
+				}
+			}
+			stack.secrets.set(name, definition);
+		}
 	}
 
 	if (isRecord(doc.configs)) {
@@ -735,6 +779,8 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 		});
 	}
 
+	const secretModeSources = collectComposeSecretModeSources(docNode);
+
 	for (const [serviceKey, rawSvc] of Object.entries(rawServices)) {
 		if (!isRecord(rawSvc)) {
 			return {
@@ -743,7 +789,13 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 			};
 		}
 
-		const svcResult = normalizeComposeService(serviceKey, rawSvc, stackName, stack);
+		const svcResult = normalizeComposeService(
+			serviceKey,
+			rawSvc,
+			stackName,
+			stack,
+			secretModeSources.get(serviceKey),
+		);
 		if (!svcResult.ok) {
 			return svcResult;
 		}
@@ -753,11 +805,154 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 	return { ok: true, value: stack };
 }
 
+function yamlMapGet(node: unknown, key: string): unknown {
+	if (!isMap(node)) {
+		return undefined;
+	}
+	for (const pair of node.items) {
+		if (isScalar(pair.key) && String(pair.key.value) === key) {
+			return pair.value;
+		}
+	}
+	return undefined;
+}
+
+function collectComposeSecretModeSources(
+	docNode: ReturnType<typeof parseDocument>,
+): Map<string, Array<string | number | undefined>> {
+	const result = new Map<string, Array<string | number | undefined>>();
+	const servicesNode = yamlMapGet(docNode.contents, 'services');
+	if (!isMap(servicesNode)) {
+		return result;
+	}
+	for (const pair of servicesNode.items) {
+		if (!isScalar(pair.key)) {
+			continue;
+		}
+		const serviceKey = String(pair.key.value);
+		const secretsNode = yamlMapGet(pair.value, 'secrets');
+		if (!isSeq(secretsNode)) {
+			continue;
+		}
+		const modes: Array<string | number | undefined> = [];
+		for (const item of secretsNode.items) {
+			const modeNode = yamlMapGet(item, 'mode');
+			if (isScalar(modeNode)) {
+				if (modeNode.type === 'PLAIN' && typeof modeNode.source === 'string') {
+					modes.push(modeNode.source);
+				} else if (
+					typeof modeNode.value === 'string' ||
+					typeof modeNode.value === 'number'
+				) {
+					modes.push(modeNode.value);
+				} else {
+					modes.push(undefined);
+				}
+			} else {
+				modes.push(undefined);
+			}
+		}
+		result.set(serviceKey, modes);
+	}
+	return result;
+}
+
+function normalizeSecretMode(raw: unknown): string | undefined {
+	if (typeof raw === 'number') {
+		if (!Number.isInteger(raw) || raw < 0 || raw > 0o7777) {
+			return undefined;
+		}
+		return raw.toString(8).padStart(4, '0');
+	}
+	if (typeof raw !== 'string') {
+		return undefined;
+	}
+	let digits = raw.trim();
+	if (!digits) {
+		return undefined;
+	}
+	if (/^0o[0-7]+$/i.test(digits)) {
+		digits = digits.slice(2);
+	}
+	if (/^[0-7]{1,4}$/.test(digits)) {
+		const parsed = Number.parseInt(digits, 8);
+		return Number.isNaN(parsed) ? undefined : parsed.toString(8).padStart(4, '0');
+	}
+	if (/^\d+$/.test(digits)) {
+		const parsed = Number.parseInt(digits, 10);
+		if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 0o7777) {
+			return parsed.toString(8).padStart(4, '0');
+		}
+	}
+	return undefined;
+}
+
+function normalizeComposeSecrets(
+	rawSecrets: unknown,
+	serviceKey: string,
+	stack: NormalizedStack,
+	modeSources?: Array<string | number | undefined>,
+): SecretMount[] {
+	const secrets: SecretMount[] = [];
+	if (rawSecrets === undefined || rawSecrets === null) {
+		return secrets;
+	}
+	if (!Array.isArray(rawSecrets)) {
+		stack.warnings.push({
+			service: serviceKey,
+			field: 'secrets',
+			code: 'secrets.shape.invalid',
+			impact: 'skipped',
+			message:
+				'Service secrets must be a list of secret names or mappings. The value was ignored, so no Secret= line was written for it.',
+		});
+		return secrets;
+	}
+	rawSecrets.forEach((entry, index) => {
+		if (typeof entry === 'string') {
+			const source = entry.trim();
+			if (source) {
+				secrets.push({ source, longForm: false });
+			}
+			return;
+		}
+		if (isRecord(entry) && typeof entry.source === 'string' && entry.source.trim()) {
+			const source = entry.source.trim();
+			const target =
+				typeof entry.target === 'string' && entry.target.trim()
+					? entry.target.trim()
+					: undefined;
+			const uid =
+				typeof entry.uid === 'number' || typeof entry.uid === 'string'
+					? String(entry.uid).trim() || undefined
+					: undefined;
+			const gid =
+				typeof entry.gid === 'number' || typeof entry.gid === 'string'
+					? String(entry.gid).trim() || undefined
+					: undefined;
+			const rawMode = modeSources?.[index] ?? entry.mode;
+			const mode = normalizeSecretMode(rawMode);
+			secrets.push({ source, target, uid, gid, mode, longForm: true });
+			return;
+		}
+		stack.warnings.push({
+			service: serviceKey,
+			field: `secrets[${index}]`,
+			code: 'secrets.entry.invalid',
+			impact: 'skipped',
+			message:
+				'Secret entry is not a secret name or mapping with a source field. The entry was dropped, so no Secret= line was written for it.',
+		});
+	});
+	return secrets;
+}
+
 function normalizeComposeService(
 	serviceKey: string,
 	rawSvc: Record<string, unknown>,
 	stackName: string,
 	stack: NormalizedStack,
+	secretModeSources?: Array<string | number | undefined>,
 ): ParseResult<NormalizedService> {
 	const service = createEmptyService(serviceKey);
 
@@ -833,6 +1028,7 @@ function normalizeComposeService(
 
 	service.environment.push(...normalizeComposeEnvironment(rawSvc.environment));
 	service.envFiles.push(...normalizeComposeEnvFile(rawSvc.env_file));
+	service.secrets.push(...normalizeComposeSecrets(rawSvc.secrets, serviceKey, stack, secretModeSources));
 
 	if (typeof rawSvc.network_mode === 'string') {
 		service.networkMode = rawSvc.network_mode.trim();
@@ -986,14 +1182,6 @@ function collectUnsupportedServiceWarnings(
 			service: serviceKey,
 			field: 'profiles',
 			message: 'Compose profiles have no Quadlet counterpart. Omit WantedBy= on optional units and start them on demand with systemctl.',
-		});
-	}
-
-	if (rawSvc.secrets !== undefined) {
-		warnings.push({
-			service: serviceKey,
-			field: 'secrets',
-			message: 'Service secrets require pre-created Podman secrets and Secret= entries in [Container].',
 		});
 	}
 
@@ -1394,6 +1582,11 @@ function emitQuadletUnits(
 
 	const extractedSecrets = new Map<string, string>();
 	const warnings = [...stack.warnings];
+	const secretProvisioningCommands = collectSecretProvisioning(
+		stack,
+		installScope,
+		warnings,
+	);
 	const notifyHealthy = servicesNeedingHealthyNotify(stack, warnings);
 
 	const envFileRefMap = new Map<string, string>();
@@ -1603,6 +1796,7 @@ function emitQuadletUnits(
 		stack.services.map((s) => `${s.unitName}.service`),
 		installScope,
 		secretEnvFilename,
+		secretProvisioningCommands,
 	);
 
 	return {
@@ -1722,6 +1916,10 @@ function renderContainerUnit(svc: NormalizedService, ctx: RenderContainerContext
 
 	for (const entry of ctx.inlineEnv) {
 		containerLines.push(`Environment=${formatQuadletEnvEntry(entry)}`);
+	}
+
+	for (const secret of svc.secrets) {
+		containerLines.push(`Secret=${formatQuadletSecret(secret)}`);
 	}
 
 	for (const cap of svc.capAdd) {
@@ -1901,6 +2099,94 @@ function formatQuadletVolume(
 	return `${resolvedSource}:${mount.target}:${opts.join(',')}`;
 }
 
+function formatQuadletSecret(secret: SecretMount): string {
+	const parts: string[] = [secret.source];
+	if (secret.longForm || secret.target) {
+		parts.push('type=mount');
+	}
+	if (secret.target) {
+		parts.push(`target=${secret.target}`);
+	}
+	if (secret.uid) {
+		parts.push(`uid=${secret.uid}`);
+	}
+	if (secret.gid) {
+		parts.push(`gid=${secret.gid}`);
+	}
+	if (secret.mode) {
+		parts.push(`mode=${secret.mode}`);
+	}
+	return parts.join(',');
+}
+
+function quoteShellArgument(value: string): string {
+	if (/^[A-Za-z0-9_./:@%+-]+$/.test(value)) {
+		return value;
+	}
+	return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+
+function collectSecretProvisioning(
+	stack: NormalizedStack,
+	installScope: InstallScope,
+	warnings: ConversionWarning[],
+): string[] {
+	const references = new Map<string, string[]>();
+	for (const svc of stack.services) {
+		for (const secret of svc.secrets) {
+			const users = references.get(secret.source) ?? [];
+			if (!users.includes(svc.name)) {
+				users.push(svc.name);
+			}
+			references.set(secret.source, users);
+		}
+	}
+
+	const orderedNames: string[] = [...stack.secrets.keys()];
+	for (const name of references.keys()) {
+		if (!stack.secrets.has(name)) {
+			orderedNames.push(name);
+		}
+	}
+
+	const commands: string[] = [];
+	const prefix = installScope === 'rootful' ? 'sudo ' : '';
+	for (const name of orderedNames) {
+		const definition = stack.secrets.get(name);
+		const fileArgument = definition?.file ? quoteShellArgument(definition.file) : '-';
+		const command = `${prefix}podman secret create ${quoteShellArgument(name)} ${fileArgument}`;
+		commands.push(command);
+
+		const users = references.get(name) ?? [];
+		let message: string;
+		if (users.length === 0) {
+			message = `Top-level Compose secret "${name}" is declared but no service references it. Create it on the target host only if you add a Secret= directive later: ${command}`;
+		} else if (definition?.file) {
+			message = `Compose secret "${name}" is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (top-level secrets file: ${definition.file}).`;
+		} else if (definition?.external) {
+			message = `Compose secret "${name}" is marked external and is converted to a Secret= directive in [Container]. Create it on the target host before startup if it does not already exist: ${command} (pipe the secret value on stdin).`;
+		} else if (definition?.environment) {
+			message = `Compose secret "${name}" reads environment variable ${definition.environment} and is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (pipe the value of ${definition.environment} on stdin).`;
+		} else {
+			message = `Compose secret "${name}" is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (pipe the secret value on stdin).`;
+		}
+		if (users.length > 1) {
+			message += ` Referenced by services: ${users.join(', ')}.`;
+		}
+
+		warnings.push({
+			service: users.length === 1 ? users[0] : undefined,
+			field: `secrets.${name}`,
+			code: 'secrets-provisioning',
+			impact: 'degraded',
+			command,
+			message,
+		});
+	}
+
+	return commands;
+}
+
 function formatQuadletEnvEntry(entry: EnvEntry): string {
 	const combined = `${entry.key}=${entry.value}`;
 	return quoteIfNeeded(combined);
@@ -1954,6 +2240,7 @@ function buildSystemdCommands(
 	serviceUnits: string[],
 	installScope: InstallScope,
 	envFilename?: string,
+	secretCommands: string[] = [],
 ): string[] {
 	const joinedUnits = serviceUnits.join(' ');
 	if (installScope === 'rootless') {
@@ -1961,6 +2248,7 @@ function buildSystemdCommands(
 		if (envFilename) {
 			cmds.push(`chmod 600 ~/.config/containers/systemd/${envFilename}`);
 		}
+		cmds.push(...secretCommands);
 		cmds.push(`systemctl --user daemon-reload && systemctl --user start ${joinedUnits}`);
 		cmds.push(`systemctl --user status ${joinedUnits}`);
 		cmds.push('loginctl enable-linger $USER');
@@ -1971,6 +2259,7 @@ function buildSystemdCommands(
 	if (envFilename) {
 		cmds.push(`sudo chmod 600 /etc/containers/systemd/${envFilename}`);
 	}
+	cmds.push(...secretCommands);
 	cmds.push(`sudo systemctl daemon-reload && sudo systemctl start ${joinedUnits}`);
 	cmds.push(`sudo systemctl status ${joinedUnits}`);
 	return cmds;

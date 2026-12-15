@@ -704,7 +704,7 @@ const PRESET_BADGE_MAP: Record<string, string> = {
 };
 
 const RELATED_GUIDES: Record<string, string[]> = {
-	'podman-quadlet-generator': ['quadlet-not-starting-on-boot', 'systemd-quadlet-resource-limits-hardening', 'docker-run-to-quadlet-converter'],
+	'podman-quadlet-generator': ['quadlet-not-starting-on-boot', 'podman-quadlet-secrets-management', 'docker-run-to-quadlet-converter'],
 	'docker-run-to-quadlet-converter': ['podman-quadlet-generator', 'jellyfin-podman-quadlet', 'docker-compose-to-podman-quadlet-migration-guide'],
 	'rootless-quadlet-selinux-volume-generator': ['docker-compose-volumes-to-quadlet', 'rootless-podman-quadlet-permissions-keep-id', 'debug-podman-quadlet-systemd-errors'],
 	'immich-nextcloud-vaultwarden-quadlet-templates': ['podlet-online-multi-container-network-packager', 'podman-quadlet-secrets-management', 'docker-compose-volumes-to-quadlet'],
@@ -715,7 +715,7 @@ const RELATED_GUIDES: Record<string, string[]> = {
 	'jellyfin-podman-quadlet': ['docker-run-to-quadlet-converter', 'rootless-podman-quadlet-permissions-keep-id', 'docker-compose-volumes-to-quadlet'],
 	'quadlet-vs-docker-compose': ['docker-compose-to-podman-quadlet-migration-guide', 'quadlet-depends-on-healthcheck', 'podlet-online-multi-container-network-packager'],
 	'podman-quadlet-secrets-management': ['immich-nextcloud-vaultwarden-quadlet-templates', 'systemd-quadlet-resource-limits-hardening', 'traefik-podman-quadlet-reverse-proxy'],
-	'debug-podman-quadlet-systemd-errors': ['quadlet-not-starting-on-boot', 'quadlet-depends-on-healthcheck', 'rootless-quadlet-selinux-volume-generator'],
+	'debug-podman-quadlet-systemd-errors': ['quadlet-not-starting-on-boot', 'quadlet-depends-on-healthcheck', 'podman-quadlet-secrets-management'],
 	'traefik-podman-quadlet-reverse-proxy': ['podlet-online-multi-container-network-packager', 'podman-quadlet-secrets-management', 'immich-nextcloud-vaultwarden-quadlet-templates'],
 	'rootless-podman-quadlet-permissions-keep-id': ['rootless-quadlet-selinux-volume-generator', 'docker-compose-volumes-to-quadlet', 'jellyfin-podman-quadlet'],
 	'systemd-quadlet-resource-limits-hardening': ['podman-quadlet-secrets-management', 'podman-quadlet-generator', 'debug-podman-quadlet-systemd-errors'],

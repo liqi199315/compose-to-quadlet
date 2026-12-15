@@ -46,10 +46,10 @@ var require_identity = __commonJS({
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
     var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
-    var isMap = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
+    var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
-    var isScalar = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
-    var isSeq = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
+    var isScalar2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SCALAR;
+    var isSeq2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === SEQ;
     function isCollection(node) {
       if (node && typeof node === "object")
         switch (node[NODE_TYPE]) {
@@ -70,7 +70,7 @@ var require_identity = __commonJS({
         }
       return false;
     }
-    var hasAnchor = (node) => (isScalar(node) || isCollection(node)) && !!node.anchor;
+    var hasAnchor = (node) => (isScalar2(node) || isCollection(node)) && !!node.anchor;
     exports.ALIAS = ALIAS;
     exports.DOC = DOC;
     exports.MAP = MAP;
@@ -82,11 +82,11 @@ var require_identity = __commonJS({
     exports.isAlias = isAlias;
     exports.isCollection = isCollection;
     exports.isDocument = isDocument;
-    exports.isMap = isMap;
+    exports.isMap = isMap2;
     exports.isNode = isNode;
     exports.isPair = isPair;
-    exports.isScalar = isScalar;
-    exports.isSeq = isSeq;
+    exports.isScalar = isScalar2;
+    exports.isSeq = isSeq2;
   }
 });
 
@@ -4194,9 +4194,9 @@ var require_resolve_flow_collection = __commonJS({
     var blockMsg = "Block collections are not allowed within flow collections";
     var isBlock = (token) => token && (token.type === "block-map" || token.type === "block-seq");
     function resolveFlowCollection({ composeNode, composeEmptyNode }, ctx, fc, onError, tag) {
-      const isMap = fc.start.source === "{";
-      const fcName = isMap ? "flow map" : "flow sequence";
-      const NodeClass = tag?.nodeClass ?? (isMap ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
+      const isMap2 = fc.start.source === "{";
+      const fcName = isMap2 ? "flow map" : "flow sequence";
+      const NodeClass = tag?.nodeClass ?? (isMap2 ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
       const coll = new NodeClass(ctx.schema);
       coll.flow = true;
       const atRoot = ctx.atRoot;
@@ -4232,7 +4232,7 @@ var require_resolve_flow_collection = __commonJS({
             offset = props.end;
             continue;
           }
-          if (!isMap && ctx.options.strict && utilContainsNewline.containsNewline(key))
+          if (!isMap2 && ctx.options.strict && utilContainsNewline.containsNewline(key))
             onError(
               key,
               // checked by containsNewline()
@@ -4272,7 +4272,7 @@ var require_resolve_flow_collection = __commonJS({
             }
           }
         }
-        if (!isMap && !sep && !props.found) {
+        if (!isMap2 && !sep && !props.found) {
           const valueNode = value ? composeNode(ctx, value, props, onError) : composeEmptyNode(ctx, props.end, sep, null, props, onError);
           coll.items.push(valueNode);
           offset = valueNode.range[2];
@@ -4295,7 +4295,7 @@ var require_resolve_flow_collection = __commonJS({
             startOnNewline: false
           });
           if (valueProps.found) {
-            if (!isMap && !props.found && ctx.options.strict) {
+            if (!isMap2 && !props.found && ctx.options.strict) {
               if (sep)
                 for (const st of sep) {
                   if (st === valueProps.found)
@@ -4327,7 +4327,7 @@ var require_resolve_flow_collection = __commonJS({
           const pair = new Pair.Pair(keyNode, valueNode);
           if (ctx.options.keepSourceTokens)
             pair.srcToken = collItem;
-          if (isMap) {
+          if (isMap2) {
             const map = coll;
             if (utilMapIncludes.mapIncludes(ctx, map.items, keyNode))
               onError(keyStart, "DUPLICATE_KEY", "Map keys must be unique");
@@ -4343,7 +4343,7 @@ var require_resolve_flow_collection = __commonJS({
           offset = valueNode ? valueNode.range[2] : valueProps.end;
         }
       }
-      const expectedEnd = isMap ? "}" : "]";
+      const expectedEnd = isMap2 ? "}" : "]";
       const [ce, ...ee] = fc.end;
       let cePos = offset;
       if (ce?.source === expectedEnd)
@@ -5630,7 +5630,7 @@ var require_cst = __commonJS({
     var FLOW_END = "";
     var SCALAR = "";
     var isCollection = (token) => !!token && "items" in token;
-    var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    var isScalar2 = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
     function prettyToken(token) {
       switch (token) {
         case BOM:
@@ -5714,7 +5714,7 @@ var require_cst = __commonJS({
     exports.FLOW_END = FLOW_END;
     exports.SCALAR = SCALAR;
     exports.isCollection = isCollection;
-    exports.isScalar = isScalar;
+    exports.isScalar = isScalar2;
     exports.prettyToken = prettyToken;
     exports.tokenType = tokenType;
   }
@@ -7244,7 +7244,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument(source, options = {}) {
+    function parseDocument2(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7263,14 +7263,14 @@ var require_public_api = __commonJS({
       }
       return doc;
     }
-    function parse2(src, reviver, options) {
+    function parse(src, reviver, options) {
       let _reviver = void 0;
       if (typeof reviver === "function") {
         _reviver = reviver;
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument(src, options);
+      const doc = parseDocument2(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
@@ -7304,9 +7304,9 @@ var require_public_api = __commonJS({
         return value.toString(options);
       return new Document.Document(value, _replacer, options).toString(options);
     }
-    exports.parse = parse2;
+    exports.parse = parse;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument;
+    exports.parseDocument = parseDocument2;
     exports.stringify = stringify;
   }
 });
@@ -7562,6 +7562,7 @@ function createEmptyService(name) {
     ports: [],
     volumes: [],
     tmpfs: [],
+    secrets: [],
     environment: [],
     envFiles: [],
     networks: [],
@@ -7721,6 +7722,7 @@ function parseDockerRunInput(rawInput, defaultStackName) {
     services: [service],
     namedVolumes: /* @__PURE__ */ new Set(),
     externalVolumes: /* @__PURE__ */ new Set(),
+    secrets: /* @__PURE__ */ new Map(),
     hasExplicitNetworks: false,
     warnings: []
   };
@@ -7879,9 +7881,14 @@ function applyMountFlag(service, rawMount, stack) {
   service.volumes.push(mount);
 }
 function parseComposeYamlInput(rawInput, stackName) {
+  let docNode;
   let doc;
   try {
-    doc = (0, import_yaml.parse)(rawInput);
+    docNode = (0, import_yaml.parseDocument)(rawInput);
+    if (docNode.errors.length > 0) {
+      throw docNode.errors[0];
+    }
+    doc = docNode.toJS();
   } catch (err) {
     const message = err instanceof Error ? err.message : "Invalid YAML syntax.";
     return {
@@ -7906,6 +7913,7 @@ function parseComposeYamlInput(rawInput, stackName) {
     services: [],
     namedVolumes: /* @__PURE__ */ new Set(),
     externalVolumes: /* @__PURE__ */ new Set(),
+    secrets: /* @__PURE__ */ new Map(),
     hasExplicitNetworks: false,
     warnings: []
   };
@@ -7922,10 +7930,25 @@ function parseComposeYamlInput(rawInput, stackName) {
     stack.hasExplicitNetworks = true;
   }
   if (isRecord(doc.secrets)) {
-    stack.warnings.push({
-      field: "secrets",
-      message: "Top-level Compose secrets require podman secret create commands and Secret= directives in [Container]."
-    });
+    for (const [secretName, secretConfig] of Object.entries(doc.secrets)) {
+      const name = secretName.trim();
+      if (!name) {
+        continue;
+      }
+      const definition = { name, external: false };
+      if (isRecord(secretConfig)) {
+        if (typeof secretConfig.file === "string" && secretConfig.file.trim()) {
+          definition.file = secretConfig.file.trim();
+        }
+        if (typeof secretConfig.environment === "string" && secretConfig.environment.trim()) {
+          definition.environment = secretConfig.environment.trim();
+        }
+        if (secretConfig.external === true) {
+          definition.external = true;
+        }
+      }
+      stack.secrets.set(name, definition);
+    }
   }
   if (isRecord(doc.configs)) {
     stack.warnings.push({
@@ -7933,6 +7956,7 @@ function parseComposeYamlInput(rawInput, stackName) {
       message: "Top-level Compose configs have no direct Quadlet generator unit. Mount read-only config files via Volume= instead."
     });
   }
+  const secretModeSources = collectComposeSecretModeSources(docNode);
   for (const [serviceKey, rawSvc] of Object.entries(rawServices)) {
     if (!isRecord(rawSvc)) {
       return {
@@ -7940,7 +7964,13 @@ function parseComposeYamlInput(rawInput, stackName) {
         error: `Service "${serviceKey}" must be a YAML object.`
       };
     }
-    const svcResult = normalizeComposeService(serviceKey, rawSvc, stackName, stack);
+    const svcResult = normalizeComposeService(
+      serviceKey,
+      rawSvc,
+      stackName,
+      stack,
+      secretModeSources.get(serviceKey)
+    );
     if (!svcResult.ok) {
       return svcResult;
     }
@@ -7948,7 +7978,124 @@ function parseComposeYamlInput(rawInput, stackName) {
   }
   return { ok: true, value: stack };
 }
-function normalizeComposeService(serviceKey, rawSvc, stackName, stack) {
+function yamlMapGet(node, key) {
+  if (!(0, import_yaml.isMap)(node)) {
+    return void 0;
+  }
+  for (const pair of node.items) {
+    if ((0, import_yaml.isScalar)(pair.key) && String(pair.key.value) === key) {
+      return pair.value;
+    }
+  }
+  return void 0;
+}
+function collectComposeSecretModeSources(docNode) {
+  const result = /* @__PURE__ */ new Map();
+  const servicesNode = yamlMapGet(docNode.contents, "services");
+  if (!(0, import_yaml.isMap)(servicesNode)) {
+    return result;
+  }
+  for (const pair of servicesNode.items) {
+    if (!(0, import_yaml.isScalar)(pair.key)) {
+      continue;
+    }
+    const serviceKey = String(pair.key.value);
+    const secretsNode = yamlMapGet(pair.value, "secrets");
+    if (!(0, import_yaml.isSeq)(secretsNode)) {
+      continue;
+    }
+    const modes = [];
+    for (const item of secretsNode.items) {
+      const modeNode = yamlMapGet(item, "mode");
+      if ((0, import_yaml.isScalar)(modeNode)) {
+        if (modeNode.type === "PLAIN" && typeof modeNode.source === "string") {
+          modes.push(modeNode.source);
+        } else if (typeof modeNode.value === "string" || typeof modeNode.value === "number") {
+          modes.push(modeNode.value);
+        } else {
+          modes.push(void 0);
+        }
+      } else {
+        modes.push(void 0);
+      }
+    }
+    result.set(serviceKey, modes);
+  }
+  return result;
+}
+function normalizeSecretMode(raw) {
+  if (typeof raw === "number") {
+    if (!Number.isInteger(raw) || raw < 0 || raw > 4095) {
+      return void 0;
+    }
+    return raw.toString(8).padStart(4, "0");
+  }
+  if (typeof raw !== "string") {
+    return void 0;
+  }
+  let digits = raw.trim();
+  if (!digits) {
+    return void 0;
+  }
+  if (/^0o[0-7]+$/i.test(digits)) {
+    digits = digits.slice(2);
+  }
+  if (/^[0-7]{1,4}$/.test(digits)) {
+    const parsed = Number.parseInt(digits, 8);
+    return Number.isNaN(parsed) ? void 0 : parsed.toString(8).padStart(4, "0");
+  }
+  if (/^\d+$/.test(digits)) {
+    const parsed = Number.parseInt(digits, 10);
+    if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 4095) {
+      return parsed.toString(8).padStart(4, "0");
+    }
+  }
+  return void 0;
+}
+function normalizeComposeSecrets(rawSecrets, serviceKey, stack, modeSources) {
+  const secrets = [];
+  if (rawSecrets === void 0 || rawSecrets === null) {
+    return secrets;
+  }
+  if (!Array.isArray(rawSecrets)) {
+    stack.warnings.push({
+      service: serviceKey,
+      field: "secrets",
+      code: "secrets.shape.invalid",
+      impact: "skipped",
+      message: "Service secrets must be a list of secret names or mappings. The value was ignored, so no Secret= line was written for it."
+    });
+    return secrets;
+  }
+  rawSecrets.forEach((entry, index) => {
+    if (typeof entry === "string") {
+      const source = entry.trim();
+      if (source) {
+        secrets.push({ source, longForm: false });
+      }
+      return;
+    }
+    if (isRecord(entry) && typeof entry.source === "string" && entry.source.trim()) {
+      const source = entry.source.trim();
+      const target = typeof entry.target === "string" && entry.target.trim() ? entry.target.trim() : void 0;
+      const uid = typeof entry.uid === "number" || typeof entry.uid === "string" ? String(entry.uid).trim() || void 0 : void 0;
+      const gid = typeof entry.gid === "number" || typeof entry.gid === "string" ? String(entry.gid).trim() || void 0 : void 0;
+      const rawMode = modeSources?.[index] ?? entry.mode;
+      const mode = normalizeSecretMode(rawMode);
+      secrets.push({ source, target, uid, gid, mode, longForm: true });
+      return;
+    }
+    stack.warnings.push({
+      service: serviceKey,
+      field: `secrets[${index}]`,
+      code: "secrets.entry.invalid",
+      impact: "skipped",
+      message: "Secret entry is not a secret name or mapping with a source field. The entry was dropped, so no Secret= line was written for it."
+    });
+  });
+  return secrets;
+}
+function normalizeComposeService(serviceKey, rawSvc, stackName, stack, secretModeSources) {
   const service = createEmptyService(serviceKey);
   if (rawSvc.build !== void 0) {
     stack.warnings.push({
@@ -8016,6 +8163,7 @@ function normalizeComposeService(serviceKey, rawSvc, stackName, stack) {
   }
   service.environment.push(...normalizeComposeEnvironment(rawSvc.environment));
   service.envFiles.push(...normalizeComposeEnvFile(rawSvc.env_file));
+  service.secrets.push(...normalizeComposeSecrets(rawSvc.secrets, serviceKey, stack, secretModeSources));
   if (typeof rawSvc.network_mode === "string") {
     service.networkMode = rawSvc.network_mode.trim();
   }
@@ -8149,13 +8297,6 @@ function collectUnsupportedServiceWarnings(serviceKey, rawSvc, warnings) {
       service: serviceKey,
       field: "profiles",
       message: "Compose profiles have no Quadlet counterpart. Omit WantedBy= on optional units and start them on demand with systemctl."
-    });
-  }
-  if (rawSvc.secrets !== void 0) {
-    warnings.push({
-      service: serviceKey,
-      field: "secrets",
-      message: "Service secrets require pre-created Podman secrets and Secret= entries in [Container]."
     });
   }
   if (rawSvc.configs !== void 0) {
@@ -8482,6 +8623,11 @@ function emitQuadletUnits(stack, inputMode, options, resolveEnvFile) {
   }
   const extractedSecrets = /* @__PURE__ */ new Map();
   const warnings = [...stack.warnings];
+  const secretProvisioningCommands = collectSecretProvisioning(
+    stack,
+    installScope,
+    warnings
+  );
   const notifyHealthy = servicesNeedingHealthyNotify(stack, warnings);
   const envFileRefMap = /* @__PURE__ */ new Map();
   const bundledEnvFiles = [];
@@ -8676,7 +8822,8 @@ VolumeName=${rawVolName}
   const systemdCommands = buildSystemdCommands(
     stack.services.map((s) => `${s.unitName}.service`),
     installScope,
-    secretEnvFilename
+    secretEnvFilename,
+    secretProvisioningCommands
   );
   return {
     ok: true,
@@ -8767,6 +8914,9 @@ function renderContainerUnit(svc, ctx) {
   }
   for (const entry of ctx.inlineEnv) {
     containerLines.push(`Environment=${formatQuadletEnvEntry(entry)}`);
+  }
+  for (const secret of svc.secrets) {
+    containerLines.push(`Secret=${formatQuadletSecret(secret)}`);
   }
   for (const cap of svc.capAdd) {
     containerLines.push(`AddCapability=${cap}`);
@@ -8910,6 +9060,82 @@ function formatQuadletVolume(mount, selinuxMode, volumeUnitMap) {
   }
   return `${resolvedSource}:${mount.target}:${opts.join(",")}`;
 }
+function formatQuadletSecret(secret) {
+  const parts = [secret.source];
+  if (secret.longForm || secret.target) {
+    parts.push("type=mount");
+  }
+  if (secret.target) {
+    parts.push(`target=${secret.target}`);
+  }
+  if (secret.uid) {
+    parts.push(`uid=${secret.uid}`);
+  }
+  if (secret.gid) {
+    parts.push(`gid=${secret.gid}`);
+  }
+  if (secret.mode) {
+    parts.push(`mode=${secret.mode}`);
+  }
+  return parts.join(",");
+}
+function quoteShellArgument(value) {
+  if (/^[A-Za-z0-9_./:@%+-]+$/.test(value)) {
+    return value;
+  }
+  return `'${value.replace(/'/g, `'\\''`)}'`;
+}
+function collectSecretProvisioning(stack, installScope, warnings) {
+  const references = /* @__PURE__ */ new Map();
+  for (const svc of stack.services) {
+    for (const secret of svc.secrets) {
+      const users = references.get(secret.source) ?? [];
+      if (!users.includes(svc.name)) {
+        users.push(svc.name);
+      }
+      references.set(secret.source, users);
+    }
+  }
+  const orderedNames = [...stack.secrets.keys()];
+  for (const name of references.keys()) {
+    if (!stack.secrets.has(name)) {
+      orderedNames.push(name);
+    }
+  }
+  const commands = [];
+  const prefix = installScope === "rootful" ? "sudo " : "";
+  for (const name of orderedNames) {
+    const definition = stack.secrets.get(name);
+    const fileArgument = definition?.file ? quoteShellArgument(definition.file) : "-";
+    const command = `${prefix}podman secret create ${quoteShellArgument(name)} ${fileArgument}`;
+    commands.push(command);
+    const users = references.get(name) ?? [];
+    let message;
+    if (users.length === 0) {
+      message = `Top-level Compose secret "${name}" is declared but no service references it. Create it on the target host only if you add a Secret= directive later: ${command}`;
+    } else if (definition?.file) {
+      message = `Compose secret "${name}" is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (top-level secrets file: ${definition.file}).`;
+    } else if (definition?.external) {
+      message = `Compose secret "${name}" is marked external and is converted to a Secret= directive in [Container]. Create it on the target host before startup if it does not already exist: ${command} (pipe the secret value on stdin).`;
+    } else if (definition?.environment) {
+      message = `Compose secret "${name}" reads environment variable ${definition.environment} and is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (pipe the value of ${definition.environment} on stdin).`;
+    } else {
+      message = `Compose secret "${name}" is converted to a Secret= directive in [Container]. Provision it on the target host before startup: ${command} (pipe the secret value on stdin).`;
+    }
+    if (users.length > 1) {
+      message += ` Referenced by services: ${users.join(", ")}.`;
+    }
+    warnings.push({
+      service: users.length === 1 ? users[0] : void 0,
+      field: `secrets.${name}`,
+      code: "secrets-provisioning",
+      impact: "degraded",
+      command,
+      message
+    });
+  }
+  return commands;
+}
 function formatQuadletEnvEntry(entry) {
   const combined = `${entry.key}=${entry.value}`;
   return quoteIfNeeded(combined);
@@ -8952,13 +9178,14 @@ function mapRestartPolicy(restart) {
   }
   return "on-failure";
 }
-function buildSystemdCommands(serviceUnits, installScope, envFilename) {
+function buildSystemdCommands(serviceUnits, installScope, envFilename, secretCommands = []) {
   const joinedUnits = serviceUnits.join(" ");
   if (installScope === "rootless") {
     const cmds2 = ["mkdir -p ~/.config/containers/systemd"];
     if (envFilename) {
       cmds2.push(`chmod 600 ~/.config/containers/systemd/${envFilename}`);
     }
+    cmds2.push(...secretCommands);
     cmds2.push(`systemctl --user daemon-reload && systemctl --user start ${joinedUnits}`);
     cmds2.push(`systemctl --user status ${joinedUnits}`);
     cmds2.push("loginctl enable-linger $USER");
@@ -8968,6 +9195,7 @@ function buildSystemdCommands(serviceUnits, installScope, envFilename) {
   if (envFilename) {
     cmds.push(`sudo chmod 600 /etc/containers/systemd/${envFilename}`);
   }
+  cmds.push(...secretCommands);
   cmds.push(`sudo systemctl daemon-reload && sudo systemctl start ${joinedUnits}`);
   cmds.push(`sudo systemctl status ${joinedUnits}`);
   return cmds;
@@ -9101,6 +9329,7 @@ function dependencySkips(warnings) {
   return warnings.filter((warning) => warning.impact === "skipped" || warning.impact === "degraded");
 }
 var ENV_FILE_NOT_BUNDLED_CODE = "env-file-not-bundled";
+var SECRET_PROVISIONING_CODE = "secrets-provisioning";
 function isDependencyWarning(warning) {
   return warning.field.startsWith("depends_on") || (warning.code?.startsWith("depends_on.") ?? false);
 }
@@ -9118,8 +9347,9 @@ function formatDependencySkipReport(stackName, warnings) {
   const skips = dependencySkips(warnings);
   const dependencyWarnings = skips.filter(isDependencyWarning);
   const envFileWarnings = skips.filter((warning) => warning.code === ENV_FILE_NOT_BUNDLED_CODE);
+  const secretWarnings = skips.filter((warning) => warning.code === SECRET_PROVISIONING_CODE);
   const otherWarnings = skips.filter(
-    (warning) => !dependencyWarnings.includes(warning) && !envFileWarnings.includes(warning)
+    (warning) => !dependencyWarnings.includes(warning) && !envFileWarnings.includes(warning) && !secretWarnings.includes(warning)
   );
   if (skips.length === 0) {
     return null;
@@ -9146,6 +9376,21 @@ function formatDependencySkipReport(stackName, warnings) {
     for (const warning of envFileWarnings) {
       const envFilePath = warning.field.replace(/^env_file\./, "");
       lines.push(`- ${envFilePath}`);
+      lines.push(`  ${warning.message}`);
+      lines.push("");
+    }
+  }
+  if (secretWarnings.length > 0) {
+    lines.push(
+      "Podman secrets to create on the target host",
+      "",
+      "Secret= directives reference secrets that must exist before the container units start.",
+      "Run these commands on the target host with the same user session that runs the units.",
+      ""
+    );
+    for (const warning of secretWarnings) {
+      const command = warning.command ?? `podman secret create ${warning.field.replace(/^secrets\./, "")} -`;
+      lines.push(`- ${command}`);
       lines.push(`  ${warning.message}`);
       lines.push("");
     }

@@ -170,6 +170,39 @@ describe('Standalone CLI (bin/compose-to-quadlet.mjs)', () => {
 		expect(zipText).toContain('service_completed_successfully');
 	});
 
+	it('emits Secret= directives and provisioning commands in the ZIP README', () => {
+		const composePath = path.join(tempDir, 'secrets.yaml');
+		const composeYaml = `services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - source: db_password
+        target: db_password
+        mode: "0400"
+secrets:
+  db_password:
+    file: ./db_password.txt
+`;
+		writeFileSync(composePath, composeYaml, 'utf8');
+
+		const outDir = path.join(tempDir, 'units');
+		const res = runCli(['--input', composePath, '--stack', 'secure', '--out-dir', outDir]);
+		expect(res.status).toBe(0);
+		expect(res.stderr).toContain('podman secret create db_password ./db_password.txt');
+		const dbContent = readFileSync(path.join(outDir, 'db.container'), 'utf8');
+		expect(dbContent).toContain('Secret=db_password,type=mount,target=db_password,mode=0400');
+
+		const zipPath = path.join(tempDir, 'secrets.zip');
+		const zipRes = runCli(['--input', composePath, '--stack', 'secure', '--zip', zipPath]);
+		expect(zipRes.status).toBe(0);
+		const zipText = readFileSync(zipPath, 'utf8');
+		expect(zipText).toContain('README.txt');
+		expect(zipText).toContain('Podman secrets to create on the target host');
+		expect(zipText).toContain('podman secret create db_password ./db_password.txt');
+	});
+
 	it('copies a referenced env_file into --out-dir when it exists next to the input', () => {
 		const composePath = path.join(tempDir, 'cloud.yaml');
 		const composeYaml = `services:

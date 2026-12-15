@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { convertToQuadlet, qualifyImageName } from '../src/lib/quadlet-engine';
 import { SAMPLE_TEMPLATES } from '../src/lib/sample-templates';
 import type { QuadletConvertOptions, SampleTemplateId } from '../src/lib/types';
-import { buildZipArchive, computeCrc32 } from '../src/lib/zip-packager';
+import { buildZipArchive, computeCrc32, formatDependencySkipReport } from '../src/lib/zip-packager';
 
 const DEFAULT_OPTIONS: QuadletConvertOptions = {
 	stackName: 'demo',
@@ -573,6 +573,108 @@ services:
 		expect(fields).toContain('build');
 		expect(fields).toContain('deploy.replicas');
 		expect(res.files[0]!.content).toContain('Image=localhost/custom-custom-api:latest');
+	});
+
+	it('emits Secret= directives for Compose secrets short and long syntax with provisioning guidance', () => {
+		const yaml = `
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets:
+      - db_password
+  api:
+    image: node:22-alpine
+    secrets:
+      - source: api_token
+        target: api_token
+        uid: 1001
+        gid: 1001
+        mode: "0400"
+      - source: db_password
+        target: /run/secrets/custom_db
+  worker:
+    image: busybox:1.36
+    secrets:
+      - source: api_token
+        mode: 0400
+      - source: mode_octal
+        mode: 0o400
+      - source: mode_plain
+        mode: 400
+secrets:
+  db_password:
+    external: true
+  api_token:
+    file: ./api_token.txt
+  mode_octal: {}
+`;
+		const res = convertToQuadlet(yaml, { ...DEFAULT_OPTIONS, stackName: 'secure' });
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const db = res.files.find((f) => f.filename === 'db.container')!;
+		expect(db.content).toContain('\nSecret=db_password\n');
+		expect(db.content).toContain('Environment=POSTGRES_PASSWORD_FILE=/run/secrets/db_password');
+
+		const api = res.files.find((f) => f.filename === 'api.container')!;
+		expect(api.content).toContain(
+			'Secret=api_token,type=mount,target=api_token,uid=1001,gid=1001,mode=0400',
+		);
+		expect(api.content).toContain(
+			'Secret=db_password,type=mount,target=/run/secrets/custom_db',
+		);
+
+		const worker = res.files.find((f) => f.filename === 'worker.container')!;
+		expect(worker.content).toContain('Secret=api_token,type=mount,mode=0400');
+		expect(worker.content).toContain('Secret=mode_octal,type=mount,mode=0400');
+		expect(worker.content).toContain('Secret=mode_plain,type=mount,mode=0400');
+
+		const secretWarnings = res.warnings.filter((w) => w.code === 'secrets-provisioning');
+		expect(secretWarnings.map((w) => w.command)).toEqual([
+			'podman secret create db_password -',
+			'podman secret create api_token ./api_token.txt',
+			'podman secret create mode_octal -',
+			'podman secret create mode_plain -',
+		]);
+		expect(secretWarnings.every((w) => w.impact === 'degraded')).toBe(true);
+		expect(secretWarnings[0]!.message).toContain('marked external');
+		expect(secretWarnings[1]!.message).toContain('top-level secrets file: ./api_token.txt');
+
+		expect(
+			res.systemdCommands.some((cmd) =>
+				cmd.includes('podman secret create api_token ./api_token.txt'),
+			),
+		).toBe(true);
+		expect(
+			res.systemdCommands.findIndex((cmd) => cmd.includes('podman secret create db_password -')),
+		).toBeLessThan(
+			res.systemdCommands.findIndex((cmd) => cmd.includes('systemctl --user daemon-reload')),
+		);
+
+		const readme = formatDependencySkipReport('secure', res.warnings) ?? '';
+		expect(readme).toContain('Podman secrets to create on the target host');
+		expect(readme).toContain('- podman secret create db_password -');
+		expect(readme).toContain('- podman secret create api_token ./api_token.txt');
+		expect(readme).not.toContain('Other degraded items');
+	});
+
+	it('emits Secret= directives for the quadlet-secrets sample template', () => {
+		const tpl = SAMPLE_TEMPLATES['quadlet-secrets'];
+		const res = convertToQuadlet(tpl.content, {
+			...DEFAULT_OPTIONS,
+			stackName: tpl.stackName,
+			extractSecretsToEnvFile: true,
+		});
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+		const db = res.files.find((f) => f.filename === 'db.container')!;
+		expect(db.content).toContain(
+			'Secret=db_password,type=mount,target=db_password,mode=0400',
+		);
+		const warning = res.warnings.find((w) => w.code === 'secrets-provisioning');
+		expect(warning?.command).toBe('podman secret create db_password ./db_password.txt');
 	});
 });
 

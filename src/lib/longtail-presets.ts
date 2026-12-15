@@ -664,10 +664,10 @@ curl -fsS http://127.0.0.1:8080/`,
 		h1: 'Podman Quadlet Secrets Management and Encryption',
 		seoTitle: 'Podman Quadlet Secrets Guide & Unit Generator | QuadletGen',
 		metaDescription:
-			'Configure Podman Quadlet Secret directives, encrypted credential storage, and environment variable mounts without exposing plaintext passwords in unit files.',
+			'Configure Podman Quadlet Secret directives, mount and env targets, rootless uid, gid and mode permissions, and safe provisioning without exposing plaintext passwords in unit files.',
 		primaryKeyword: 'podman quadlet secret',
 		heroSummary:
-			'Manage production container credentials securely using Podman Quadlet Secret directives. Map Compose secrets into Podman encrypted secret stores, configure Secret= mount and env targets, and eliminate plaintext passwords from systemd units.',
+			'Manage production container credentials with Podman Quadlet Secret directives. Map Compose secrets into Secret= mounts, configure mount or env targets with uid, gid, and mode, and keep passwords out of systemd units without assuming encryption at rest.',
 		defaultInputMode: 'compose-yaml',
 		defaultTemplateId: 'quadlet-secrets',
 		defaultOptions: {
@@ -684,31 +684,31 @@ curl -fsS http://127.0.0.1:8080/`,
 		showGeneratedExample: true,
 		exampleLayout: 'split',
 		technicalNotes: [
-			'Podman provides podman secret create to store sensitive values in an encrypted local database rather than cleartext files.',
-			'Quadlet supports Secret= directives under [Container] with type=mount (mounting a file under /run/secrets/) or type=env (injecting as an environment variable).',
-			'Unlike EnvironmentFile= which reads a plaintext file on disk, Secret= pulls decrypted data in memory only when the container starts.',
-			'Rootless secrets live inside the user session storage under ~/.local/share/containers/storage/secrets/ and cannot be read by other unprivileged users.',
+			'Podman provides podman secret create to keep sensitive values outside Compose files, .container units, and systemctl show output. The default file secrets driver stores base64-encoded plaintext with 0600 permissions in ~/.local/share/containers/storage/secrets/filedriver/secretsdata.json. Encryption at rest requires configuring the pass or shell secrets driver.',
+			'Quadlet supports Secret= directives under [Container] with type=mount (mounting a file under /run/secrets/) or type=env (injecting an environment variable), plus target=, uid=, gid=, and mode= options.',
+			'EnvironmentFile= reads plaintext key value lines from a file on disk and passes every entry to the container. Secret= references one stored value per directive and loads it only when the container starts, while the default file driver still keeps that value base64-encoded rather than encrypted at rest.',
+			'Rootless secrets live under ~/.local/share/containers/storage/secrets/ with 0600 file permissions in the default file driver, so other unprivileged users cannot read them. Rootful secrets live under /var/lib/containers/storage/secrets/.',
 		],
 		faqs: [
 			{
 				question: 'How does Secret= differ from EnvironmentFile=?',
 				answer:
-					'EnvironmentFile= reads a plaintext key-value file stored on the host filesystem. Secret= references an encrypted payload stored in Podman internal secret engine, injecting values into memory at runtime without creating unencrypted disk artifacts.',
+					'EnvironmentFile= reads plaintext KEY=value lines from a file on the host and passes every entry to the container. Secret= references a single value from the Podman secret store, mounts it as /run/secrets/<name> or injects it with type=env, and supports uid=, gid=, and mode= on the mount. With the default file driver the stored value is base64-encoded with 0600 permissions rather than encrypted at rest; use the pass or shell driver for encryption at rest.',
 			},
 			{
 				question: 'How do I create a secret for Podman Quadlet on Linux?',
 				answer:
-					'Run printf "my-password" | podman secret create db_password - on the target host. For rootless units, execute the command without sudo so the secret is stored in your user storage database.',
+					'Write the value to a temporary file with mode 0600, run podman secret create db_password ./db_password.txt, then remove the file with shred -u ./db_password.txt. For rootless units run the command as your login user without sudo so the secret lands in user storage. Avoid piping a literal password on the command line because it enters shell history; if you must pipe, prefix the line with a space and set HISTCONTROL=ignorespace.',
 			},
 			{
 				question: 'Where does Podman mount secrets inside the container by default?',
 				answer:
-					'When using type=mount (or omitting type), Podman mounts the secret file under /run/secrets/<secret_name> inside the container namespace. Many official images like Postgres support reading passwords from files using POSTGRES_PASSWORD_FILE.',
+					'When using type=mount (or omitting type), Podman mounts the secret file at /run/secrets/<secret_name> by default. A simple target name such as target=db_password stays under /run/secrets/, while an absolute target such as /etc/db_password overrides the path. Many official images like Postgres support reading passwords from files using POSTGRES_PASSWORD_FILE.',
 			},
 			{
 				question: 'Can a single secret be shared across multiple Quadlet container units?',
 				answer:
-					'Yes. Any container unit running under the same user session can reference the same secret name in its Secret= directive. Both an API service and a database service can read the same credential.',
+					'Yes. Any container unit running under the same user session can reference the same secret name in its Secret= directive. Provision the secret once with podman secret create, then restart both units after rotating it. A service run under a different user session needs its own copy in that user storage.',
 			},
 		],
 		guideSections: [
@@ -718,33 +718,13 @@ curl -fsS http://127.0.0.1:8080/`,
 				heading: 'Why Hardcoded Passwords in systemd Units Create Security Debt',
 				paragraphs: [
 					'Storing plaintext passwords directly inside systemd unit files (such as Environment=POSTGRES_PASSWORD=secret) creates operational risks. Systemd unit files are frequently checked into Git repositories, mirrored across Ansible playbooks, and readable by any process inspecting systemctl show output.',
-					'Podman Quadlet supports native integration with the Podman secrets manager. By utilizing Secret= directives, sensitive values stay encrypted in local host storage and are presented to the container process only while active.',
+					'Podman Quadlet supports native integration with the Podman secrets manager through Secret= directives. Credentials stay out of Compose files, .container units, Git history, and systemctl show output. The default file secrets driver stores base64-encoded plaintext with 0600 permissions in ~/.local/share/containers/storage/secrets/filedriver/secretsdata.json, so encryption at rest is a separate choice that requires configuring the pass or shell driver.',
 				],
 				bullets: [
-					'Keeps sensitive database passwords and API tokens out of version control systems.',
-					'Supports both file-based (/run/secrets/) and environment variable injection methods.',
-					'Isolates secrets per Linux user account in rootless mode.',
-				],
-			},
-			{
-				id: 'podman-secret-cli-workflow',
-				eyebrow: 'Credential Provisioning',
-				heading: 'Creating and Managing Podman Secrets with the CLI',
-				paragraphs: [
-					'Before starting a Quadlet unit that references a secret, the secret must be provisioned in the local Podman database. Administrators create secrets via standard input or from local files.',
-				],
-				codes: [
-					{
-						title: 'Provisioning rootless secrets via CLI',
-						code: `# Create secret from piped input
-printf "super-secret-password" | podman secret create db_password -
-
-# List existing secrets
-podman secret ls
-
-# Inspect secret metadata without revealing payload
-podman secret inspect db_password`,
-					},
+					'Keeps sensitive database passwords and API tokens out of version control and generated units.',
+					'Supports both file mounts under /run/secrets/ and environment variable injection with type=env.',
+					'Supports uid=, gid=, and mode= overrides for non-root container users.',
+					'Isolates secrets per Linux user account in rootless mode with 0600 store permissions.',
 				],
 			},
 			{
@@ -753,7 +733,7 @@ podman secret inspect db_password`,
 				heading: 'Mount vs Environment Secret Injection in Quadlet',
 				paragraphs: [
 					'Quadlet supports two primary modes for secret consumption inside the [Container] section: file mounts and environment variables.',
-					'The mount syntax Secret=db_password,target=my_secret mounts the plaintext value as a tmpfs file under /run/secrets/my_secret. The environment syntax Secret=db_password,type=env,target=DATABASE_PASSWORD exposes the secret value directly as an environment variable to the container process.',
+					'The mount syntax Secret=db_password,target=my_secret mounts the stored value as a file under /run/secrets/my_secret. The environment syntax Secret=api_token,type=env,target=SERVICE_API_TOKEN exposes the stored value directly as an environment variable to the container process. Both forms also accept uid=, gid=, and mode= options when the secret is mounted.',
 				],
 				codes: [
 					{
@@ -761,10 +741,105 @@ podman secret inspect db_password`,
 						code: `[Container]
 Image=docker.io/library/postgres:16-alpine
 # Mount secret as file under /run/secrets/db_password
-Secret=db_password,type=mount,target=/run/secrets/db_password
+Secret=db_password,type=mount,target=db_password,mode=0400
 
 # Inject secret as an environment variable
 Secret=api_token,type=env,target=SERVICE_API_TOKEN`,
+					},
+				],
+			},
+			{
+				id: 'secret-vs-environmentfile',
+				eyebrow: 'Comparison',
+				heading: 'Secret= Mount and Env Modes Compared With EnvironmentFile=',
+				paragraphs: [
+					'Secret= has two consumption modes. type=mount writes the value to a temporary file under /run/secrets/ so postgres, MySQL, and similar images can read it from POSTGRES_PASSWORD_FILE or MYSQL_PASSWORD_FILE. type=env injects the value directly into a named environment variable such as target=SERVICE_API_TOKEN without creating a visible file path.',
+					'EnvironmentFile= loads plaintext KEY=value lines from a file on disk and applies every entry at once. It is simple for non-sensitive configuration, but the file is plaintext and every value appears in the container environment. Secret= keeps each credential separate, supports mount permissions, and avoids copying the value into a shared env file. Neither option encrypts data at rest by itself: EnvironmentFile= relies on filesystem permissions, and the default Podman file secrets driver stores base64-encoded plaintext in a 0600 file.',
+				],
+				codes: [
+					{
+						title: 'Secret= compared with EnvironmentFile=',
+						code: `[Container]
+# Mount only this credential at /run/secrets/db_password
+Secret=db_password,type=mount,target=db_password,mode=0400
+
+# Inject one credential as an environment variable
+Secret=api_token,type=env,target=API_TOKEN
+
+# Load every plaintext KEY=value line from a host file
+EnvironmentFile=%h/.config/containers/systemd/app.env`,
+					},
+				],
+			},
+			{
+				id: 'secret-permissions-uid-gid-mode',
+				eyebrow: 'Permissions',
+				heading: 'Fixing Rootless uid, gid, and mode Errors on Mounted Secrets',
+				paragraphs: [
+					'By default a mounted secret is owned by the user running Podman, which is UID 0 inside the rootless user namespace or rootful container, with mode 0400. Images that switch to a non-root user such as postgres UID 70 or 999 in Alpine and Debian images cannot read a 0400 root-owned file, and the service exits with permission denied while reading /run/secrets/db_password.',
+					'Compose long syntax maps directly to the Quadlet Secret= options. Set uid and gid to the numeric IDs the container process uses and keep mode at 0400 or 0440. For example source: db_password, target: db_password, uid: 70, gid: 70, mode: "0400" generates Secret=db_password,type=mount,target=db_password,uid=70,gid=70,mode=0400. Confirm the numeric IDs in the image with podman run --rm --entrypoint id <image> or read /etc/passwd inside the image.',
+				],
+				codes: [
+					{
+						title: 'Compose long syntax to Quadlet Secret= with ownership and mode',
+						code: `# Compose service secret
+secrets:
+  - source: db_password
+    target: db_password
+    uid: 70
+    gid: 70
+    mode: "0400"
+
+# Generated Quadlet line
+Secret=db_password,type=mount,target=db_password,uid=70,gid=70,mode=0400`,
+					},
+				],
+				bullets: [
+					'A simple target name such as target=db_password stays under /run/secrets/. An absolute target such as /etc/db_password mounts at that exact path.',
+					'Check journalctl --user -u db.service after changing uid, gid, or mode to confirm the container can open the secret file.',
+				],
+			},
+			{
+				id: 'podman-secret-cli-workflow',
+				eyebrow: 'Credential Provisioning',
+				heading: 'Shell-History-Safe Podman Secret Provisioning',
+				paragraphs: [
+					'Before starting a Quadlet unit that references a secret, create it in the same Podman store used by the unit. For rootless units run podman without sudo as the same user that runs systemctl --user; for rootful units use sudo podman.',
+					'Piping a literal password on the command line such as printf "password" | podman secret create leaks the value into shell history and process listings. Write the value to a temporary file owned by your user, create the secret from that file, and destroy the file immediately. If you must use stdin, prefix the command with a leading space after export HISTCONTROL=ignorespace, or read the value from a hidden prompt into a variable.',
+				],
+				codes: [
+					{
+						title: 'Provision a rootless secret from a temporary file',
+						code: `# Create from a 0600 file, then destroy the file
+install -m 600 /dev/null ./db_password.txt
+printf '%s' 'super-secret-password' > ./db_password.txt
+podman secret create db_password ./db_password.txt
+shred -u ./db_password.txt
+
+# Inspect metadata without revealing the payload
+podman secret ls
+podman secret inspect db_password`,
+					},
+				],
+			},
+			{
+				id: 'secret-rotation',
+				eyebrow: 'Rotation',
+				heading: 'Rotating a Secret and Restarting the Quadlet Service',
+				paragraphs: [
+					'Podman secret payloads are immutable. To rotate a credential, remove the old secret, create a new secret with the same name, and restart every unit that mounts it. A running container keeps its existing mount until the unit restarts, so perform the replacement and restart in the same maintenance window.',
+					'For rootless units run systemctl --user restart db.service. Podman recreates /run/secrets/db_password from the updated store when the container starts. For rootful units use sudo systemctl restart db.service and sudo podman secret commands.',
+				],
+				codes: [
+					{
+						title: 'Rotate db_password for a rootless Quadlet unit',
+						code: `# Replace the secret payload and restart the service
+podman secret rm db_password
+install -m 600 /dev/null ./db_password.txt
+printf '%s' 'new-secret-password' > ./db_password.txt
+podman secret create db_password ./db_password.txt
+shred -u ./db_password.txt
+systemctl --user restart db.service`,
 					},
 				],
 			},

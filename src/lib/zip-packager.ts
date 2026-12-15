@@ -162,6 +162,7 @@ export function dependencySkips(warnings: ConversionWarning[]): ConversionWarnin
 }
 
 const ENV_FILE_NOT_BUNDLED_CODE = 'env-file-not-bundled';
+const SECRET_PROVISIONING_CODE = 'secrets-provisioning';
 
 function isDependencyWarning(warning: ConversionWarning): boolean {
 	return warning.field.startsWith('depends_on') || (warning.code?.startsWith('depends_on.') ?? false);
@@ -185,8 +186,12 @@ export function formatDependencySkipReport(
 	const skips = dependencySkips(warnings);
 	const dependencyWarnings = skips.filter(isDependencyWarning);
 	const envFileWarnings = skips.filter((warning) => warning.code === ENV_FILE_NOT_BUNDLED_CODE);
+	const secretWarnings = skips.filter((warning) => warning.code === SECRET_PROVISIONING_CODE);
 	const otherWarnings = skips.filter(
-		(warning) => !dependencyWarnings.includes(warning) && !envFileWarnings.includes(warning),
+		(warning) =>
+			!dependencyWarnings.includes(warning) &&
+			!envFileWarnings.includes(warning) &&
+			!secretWarnings.includes(warning),
 	);
 	if (skips.length === 0) {
 		return null;
@@ -216,6 +221,22 @@ export function formatDependencySkipReport(
 		for (const warning of envFileWarnings) {
 			const envFilePath = warning.field.replace(/^env_file\./, '');
 			lines.push(`- ${envFilePath}`);
+			lines.push(`  ${warning.message}`);
+			lines.push('');
+		}
+	}
+
+	if (secretWarnings.length > 0) {
+		lines.push(
+			'Podman secrets to create on the target host',
+			'',
+			'Secret= directives reference secrets that must exist before the container units start.',
+			'Run these commands on the target host with the same user session that runs the units.',
+			'',
+		);
+		for (const warning of secretWarnings) {
+			const command = warning.command ?? `podman secret create ${warning.field.replace(/^secrets\./, '')} -`;
+			lines.push(`- ${command}`);
 			lines.push(`  ${warning.message}`);
 			lines.push('');
 		}
