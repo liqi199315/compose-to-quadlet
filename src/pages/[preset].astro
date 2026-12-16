@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import QuadletWorkbench from '../components/QuadletWorkbench.astro';
+import VpsAffiliateCard from '../components/VpsAffiliateCard.astro';
 import { convertToQuadlet } from '../lib/quadlet-engine';
 import { SAMPLE_TEMPLATES } from '../lib/sample-templates';
 import {
@@ -329,6 +330,8 @@ const exampleOutput =
 			</section>
 		)
 	}
+
+	<VpsAffiliateCard />
 
 	<section
 		aria-labelledby="related-presets-heading"
