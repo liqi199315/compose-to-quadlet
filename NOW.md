@@ -1,14 +1,15 @@
 # NOW.md
 
-## 工作树去重与发布清单修复（2026-12-07）
+## 2026-12-18 线上核对与文档收口
+- **线上同步状态**：`https://quadletgen.com/release.json` 已验证部署为 `main` 最新功能提交 `4d216182590a8739d4252b46b3e838c445c3c477`（`builtAt=2026-12-16T09:12:29.423Z`，21 条路由，`measurementId=G-PK7MR29S6E`），覆盖 `b664a18`（Secrets 切片）与 `4d21618`（Vultr 推荐卡）。
+- **只读抽检结果**：`npm run release:check` 退出码 `0`（`routes 21 local / 21 live`、`measurementId`、`commit 4d216182590a` 全部 `match`）。线上 HTTP 200 抽检通过：`/`、`/about/`（含 Secrets 页内链）及重点指南/部署页（`/podman-quadlet-generator/`、`/podman-quadlet-secrets-management/`、`/docker-compose-to-podman-quadlet-migration-guide/`、`/traefik-podman-quadlet-reverse-proxy/`、`/immich-nextcloud-vaultwarden-quadlet-templates/`、`/debug-podman-quadlet-systemd-errors/`、`/quadlet-vs-docker-compose/`）均返回 `200`，页面含 `G-PK7MR29S6E` 与 Vultr 推荐卡（`https://www.vultr.com/?ref=9942674`、`rel="sponsored noopener"`）；`/podman-quadlet-secrets-management/` 已确认包含 `Secret=` 与 `filedriver` 说明。
+- **试验与门禁约束**：`/quadlet-vs-docker-compose/` 28 天标题实验（`56dfb4f`，至 `2027-01-07`）与全部冻结 `seoTitle` 保持不变；AdSense 延后闸门保持无广告。
+- **文档整理与待授权项**：整理 `AGENTS.md` 精简索引及 `docs/routes-and-depends-on.md` / `docs/changelog/` 归档；文档本地提交后 `HEAD` 将超前线上代码提交 `4d21618`，属预期。`git push origin main` 与 `b664a18` / `4d21618` 上线后的 IndexNow 补推待站长明确授权后执行。
+
+## 工作树去重与发布清单修复（2026-12-07，已上线）
 - 外盘工作树的发布清单入口改为优先查找相对共享路径，缺失时使用本机共享脚本；保留健康检查页现有改动与全部冻结标题。子页目录缩为三个相关指南，通用语法表留在首页。
 - Node 24.16.0、Chrome 本地运行 `verify:all` 通过：69 项单测、21 路由 SEO 检查和 8 项浏览器测试；`release:check` 运行成功，线上路由数匹配。静态相似度门禁从最高 47.60% / 153 对降至 26.05% / 2 对，严格门禁通过。独立全新会话核验待完成；尚未提交、推送或部署。
 - `npm ci` 报告 11 项依赖漏洞（1 low、1 moderate、6 high、3 critical），未在本任务中调整依赖。
-
-## 本地排障页优化（2026-12-02）
-- 在独立任务分支补充 Quadlet 五步排障、六类症状及修复对照和相关内链；所有既有页面标题保持不变，冻结至 2026-12-10。本次仅本地变更，尚未发布，搜索排名效果待上线后观察。
-- 本地验证：设置正式站点 URL 与 GA4 ID 后，`npm run verify:all` 退出码 0（69 项单元测试、21 路由 SEO 检查、8 项浏览器测试）；额外检查排障页 375x812 与 1440x900，手机页面宽度 375，表格在容器内横向滚动。
-- 工作树不符合共享发布清单工具的主仓路径要求，验证时通过工作树内临时适配器核对 Git 共享仓库身份并调用原清单生成函数；直接运行原命令会在该路径检查处失败。临时适配器未提交。
 
 ## 当前阶段（2026-11-28）
 - **当前线上与本地版本（2026-11-28）**：线上 `https://quadletgen.com/release.json` 已于 2026-11-24 部署为 `commit=b56aa7be61b9bd9f9433e60704d65d3e5fb007c7`（Cloudflare Worker `compose-to-quadlet` Version `ed44839f-cfce-49b2-8e7d-52fd0e87e270`，21 条内容路由 = 18 个工具页 + 3 个 E-E-A-T 信任页，`measurementId=G-PK7MR29S6E`，`ahead=0`，`dirtyPaths=[]`）。本地 `HEAD` 与 `origin/main` 均为 `b56aa7b`，当前工作区包含 2026-11-28 首屏转化与核心落地页 UX 收紧优化改动（已通过 `verify:all` 与 `ui-delivery-gate` 多视口核验，尚未 commit、未 push、未部署，待站长确认）。
@@ -70,13 +71,13 @@
 - **发布清单（`release.json`）**：`npm run build` 在 `astro build` 之后执行 `npm run release:manifest`，写入 `dist/release.json`（`project`、`siteUrl`、`routeCount`、`routes` 必须与 `sitemap-0.xml` 一致）。`npm run release:check` 对照线上 sitemap；线上尚无该文件时状态为 `pending_live_manifest`，不能当作线上 commit 已证明。
 
 ## 等待站长完成的清单（`[人工]`）
-1. **确认本次首屏收紧改动并授权发布 + IndexNow 21 路由补推（预估 5 分钟）**：审查本地改动与前后对比截图（`/Volumes/WorkSSD/Scratch/indie-3sessions-20261128/quadletgen-verify/`），确认后按 `git push origin main` -> `PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run build && npx wrangler deploy` -> `ping-indexnow.mjs --dist dist`（21 路由）顺序执行。
-2. **2026-11-30 D7 闸门复盘（预估 15 分钟）**：核查 `hello@quadletgen.com`、GitHub Discussions `#30353`、HN `50624636` 的外部部署确认数，并于 12-01 完成 7 天单次窗口 `quadlet_export` 独立用户收口查询（详见 `indexnow-and-d7-checklist.md`）。
-3. **P2-1（联盟账号准备，预估 20 分钟）**：凭已上线的 `/about/`、`/privacy/`、`/terms/` 申请 DigitalOcean 与 Vultr 推广链接（仅交付获批公开 URL）；Hetzner Cloud 自助推荐计划已停，保持无联盟链接。
+1. **文档推送与 IndexNow 补推授权（预估 2 分钟）**：`57fb142`、`b664a18`（Secrets 切片）与 `4d21618`（Vultr 推荐卡）已上线至 `https://quadletgen.com`；待授权将本次文档收口提交 `git push origin main`，并决定是否对 `b664a18` / `4d21618` 更新页补推 IndexNow。
+2. **2026-11-30 D7 闸门复盘与标题实验观察（预估 15 分钟）**：核查 `hello@quadletgen.com`、GitHub Discussions `#30353`、HN `50624636` 反馈与近期 GA4/GSC 数据；`/quadlet-vs-docker-compose/` 28 天标题实验持续至 `2027-01-07`。
+3. **P2-1（联盟账号后续，按需）**：Vultr 推荐卡（`https://www.vultr.com/?ref=9942674`）已于 `4d21618` 上线；DigitalOcean 推广链接按需补充，Hetzner Cloud 自助推荐计划已停，保持无联盟链接。
 4. **社区分发后续（预估 40 分钟）**：按 `LAUNCH_KIT.md` 评估后续合规渠道（GitHub Discussions `#30353` 与 Show HN `50624636` 已于 2026-11-24 发布；Reddit 当前无可用老号继续暂停）。
 
 ## 下一步第一动作
-- `[协作]`：站长确认 2026-11-28 首屏转化优化改动后，依次执行 `git commit` / `git push origin main`、带 `PUBLIC_SITE_URL` + `PUBLIC_GA4_MEASUREMENT_ID` 的 Cloudflare Workers 部署、线上 `release:check`，以及 21 条全量路由 IndexNow 补推；2026-11-30 收盘执行 D7 闸门判定。线上当前为 `b56aa7b`（21 路由），历史 IndexNow 仍停留在 2026-11-15 的 14 条。
+- `[协作]`：待站长授权后推送本次文档收口提交（`git push origin main`）并按需补推 IndexNow；`2027-01-07` 到期后复盘 `/quadlet-vs-docker-compose/` 28 天标题实验。线上当前为 `4d21618`（21 路由，`G-PK7MR29S6E`），`2026-12-08` 已补推 21 条路由 IndexNow。
 
 ## 行动记录
 - `2026-11-17` `[AI]`：完成存量 6 个核心页增厚与 6 个高意图长尾子页面扩充。在 `src/lib/route-presets.ts` 为 `/` 及前 5 个核心预设页补齐 800+ 词深度 `guideSections` 与静态输入/输出样例；在 `src/lib/longtail-presets.ts` 与 `src/lib/sample-templates.ts` 新增 6 个深度子页面（`/podman-quadlet-secrets-management/`、`/debug-podman-quadlet-systemd-errors/`、`/traefik-podman-quadlet-reverse-proxy/`、`/rootless-podman-quadlet-permissions-keep-id/`、`/systemd-quadlet-resource-limits-hardening/`、`/docker-compose-to-podman-quadlet-migration-guide/`）；`src/pages/index.astro` 同步支持预渲染样例与深度指南；`tests/e2e/quadlet.spec.ts` 覆盖全部 11 个长尾路由及移动端 375 视口；全站静态路由扩充至 20 条；`npm run verify:all` 退出码 `0`（Vitest 52/52、20 路由 SEO 门禁 `ok: true`、Playwright 8/8 全过）。未 push，未部署。
@@ -95,5 +96,5 @@
 - `2026-12-10` `[AI]`: SEO title test live on /quadlet-vs-docker-compose/ only. New title: "Quadlet vs Docker Compose: Differences and Converter" (was "Podman Quadlet vs Docker Compose | Convert in Browser"). Commit 56dfb4f, 21 routes 200, GA4 present, home title unchanged. 28-day window ends 2027-01-07. Success: >=20 impressions and >=1 click; stop-loss: >=20 impressions with 0 clicks, or position worse by >=3. Small sample, directional only.
 
 ## 2026-12-15 Secrets slice
-- `2026-12-15` `[AI]`：完成 `/podman-quadlet-secrets-management/` 单变量切片。转换器支持 Compose 顶层与服务级 `secrets:` 短语法及长语法（`source`/`target`/`uid`/`gid`/`mode`，`0400`、`0o400`、`"0400"` 归一为四位八进制），生成 `Secret=` 并将 `podman secret create ...` 写入降级提示、`systemd-commands-box` 与 ZIP `README.txt`；`quadlet-secrets` 模板自带 `Secret=db_password,type=mount,target=db_password,mode=0400`；修正默认 file secrets driver 为 base64 编码明文加 0600（`~/.local/share/containers/storage/secrets/filedriver/secretsdata.json`，静态加密需配置 `pass` 或 `shell` driver），补充 `Secret=` 与 `EnvironmentFile=` 对比、rootless uid/gid/mode 排障、shell-history-safe 预置与轮换流程；`BaseLayout.astro` 增加 Organization `sameAs`/`contactPoint` 与工具页 `TechArticle`；`/about/` 增加 GitHub 仓库链接与 secrets 页内链，`podman-quadlet-generator` 与 `debug-podman-quadlet-systemd-errors` 的相关卡片接入 secrets 页。21 条冻结 `seoTitle` 零差异，`/quadlet-vs-docker-compose/` 的 `seoTitle`/`metaDescription`/`h1`/`guideSections`/`faqs`/`technicalNotes` 及相关卡片未改。验证：`PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all` 退出码 0（Vitest 72/72、`seo:check` 21 路由 `ok: true`、Playwright 8/8 含 `375x812` 无溢出），`npx tsc --noEmit` 通过。未 commit、未 push、未部署。
+- `2026-12-15` `[AI]`：完成 `/podman-quadlet-secrets-management/` 单变量切片。转换器支持 Compose 顶层与服务级 `secrets:` 短语法及长语法（`source`/`target`/`uid`/`gid`/`mode`，`0400`、`0o400`、`"0400"` 归一为四位八进制），生成 `Secret=` 并将 `podman secret create ...` 写入降级提示、`systemd-commands-box` 与 ZIP `README.txt`；`quadlet-secrets` 模板自带 `Secret=db_password,type=mount,target=db_password,mode=0400`；修正默认 file secrets driver 为 base64 编码明文加 0600（`~/.local/share/containers/storage/secrets/filedriver/secretsdata.json`，静态加密需配置 `pass` 或 `shell` driver），补充 `Secret=` 与 `EnvironmentFile=` 对比、rootless uid/gid/mode 排障、shell-history-safe 预置与轮换流程；`BaseLayout.astro` 增加 Organization `sameAs`/`contactPoint` 与工具页 `TechArticle`；`/about/` 增加 GitHub 仓库链接与 secrets 页内链，`podman-quadlet-generator` 与 `debug-podman-quadlet-systemd-errors` 的相关卡片接入 secrets 页。21 条冻结 `seoTitle` 零差异，`/quadlet-vs-docker-compose/` 的 `seoTitle`/`metaDescription`/`h1`/`guideSections`/`faqs`/`technicalNotes` 及相关卡片未改。验证：`PUBLIC_SITE_URL=https://quadletgen.com PUBLIC_GA4_MEASUREMENT_ID=G-PK7MR29S6E npm run verify:all` 退出码 0（Vitest 72/72、`seo:check` 21 路由 `ok: true`、Playwright 8/8 含 `375x812` 无溢出），`npx tsc --noEmit` 通过。已提交 `b664a18` 并推送上线；随后于 `2026-12-16` 提交 `4d21618` 在 17 个 `[preset].astro` 指南页接入 Vultr 推荐卡并部署至 `https://quadletgen.com`。
 - AdSense 延后闸门：站点上线满 90 天、近 28 天非品牌自然点击 >= 1,000 且美国流量占比 >= 30% 后再评估接入，当前保持无广告。
