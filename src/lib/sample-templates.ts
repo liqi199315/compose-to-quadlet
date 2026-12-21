@@ -73,7 +73,8 @@ volumes:
     ports:
       - "2283:2283"
     volumes:
-      - /srv/immich/library:/usr/src/app/upload
+      # Current Immich mounts media at /data (legacy installs migrating from older releases used /usr/src/app/upload)
+      - /srv/immich/library:/data
       - /etc/localtime:/etc/localtime:ro
     environment:
       TZ: UTC

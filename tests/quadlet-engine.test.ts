@@ -918,6 +918,30 @@ describe('SAMPLE_TEMPLATES and buildZipArchive', () => {
 		}
 	});
 
+	it('maps the immich-stack sample to /data with Valkey 8 and VectorChord 16', () => {
+		const tpl = SAMPLE_TEMPLATES['immich-stack'];
+		const res = convertToQuadlet(tpl.content, {
+			stackName: tpl.stackName,
+			installScope: 'rootless',
+			selinuxMode: 'none',
+			enableAutoUpdate: true,
+			generateSharedNetwork: true,
+			extractSecretsToEnvFile: true,
+		});
+
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const serverUnit = res.files.find((file) => file.filename === 'immich-server.container');
+		const redisUnit = res.files.find((file) => file.filename === 'redis.container');
+		const dbUnit = res.files.find((file) => file.filename === 'database.container');
+
+		expect(serverUnit?.content).toContain('Volume=/srv/immich/library:/data');
+		expect(serverUnit?.content).not.toContain('/usr/src/app/upload');
+		expect(redisUnit?.content).toContain('Image=docker.io/valkey/valkey:8-bookworm');
+		expect(dbUnit?.content).toContain('Image=ghcr.io/immich-app/postgres:16-vectorchord0.3.0');
+	});
+
 	it('maps the volumes syntax sample to Volume= lines and one .volume unit', () => {
 		const tpl = SAMPLE_TEMPLATES['volumes-syntax-demo'];
 		const res = convertToQuadlet(tpl.content, {

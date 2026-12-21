@@ -443,9 +443,9 @@ AddDevice=/dev/dri`,
 			extractSecretsToEnvFile: true,
 		},
 		technicalNotes: [
-			'Multi-container stacks such as Immich combine server, machine-learning, Redis, and vector-enabled PostgreSQL units connected over a single <stack>.network unit.',
+			'Multi-container stacks such as Immich combine the unified immich-server, immich-machine-learning, Valkey 8 cache (service alias redis), and PostgreSQL 16 with VectorChord units connected over a single <stack>.network unit.',
 			'Each service keeps its original Compose service name as NetworkAlias= or ContainerName= so internal connection strings like redis:6379 and database:5432 continue working unchanged.',
-			'Model caches and database directories use named .volume units while media upload folders stay mapped as host bind mounts.',
+			'Model caches and database directories use named .volume units while the Immich media library binds to /data (legacy installs migrating from older releases previously mounted /usr/src/app/upload).',
 			'Sensitive keys matching password, secret, token, or key patterns move into <stack>.env and connect via EnvironmentFile= across participating containers.',
 		],
 		showGeneratedExample: true,
@@ -454,19 +454,19 @@ AddDevice=/dev/dri`,
 			{
 				id: 'multi-tier-immich-architecture',
 				eyebrow: 'Complex Stacks',
-				heading: 'Orchestrating Immich Microservices Under systemd',
+				heading: 'Orchestrating Unified immich-server, Valkey 8, and VectorChord 16 Under systemd',
 				paragraphs: [
-					'Self-hosted photo management with Immich represents a modern microservices architecture comprising four interconnected components: the primary web application server, background machine learning workers, Redis key-value cache, and PostgreSQL with pgvector extensions.',
-					'In Docker Compose, these services communicate over an implicit bridge network. In QuadletGen, compiling the Immich stack outputs four dedicated .container units and one shared immich.network file. Each container is configured with Network=immich.network and NetworkAlias directives, allowing the server to connect to redis:6379 and database:5432 seamlessly.',
+					'Current Immich releases consolidate background job workers into the unified immich-server container (no separate immich-microservices container is required). A full stack runs four services: immich-server, immich-machine-learning, Valkey 8 (docker.io/valkey/valkey:8-bookworm reachable on the redis service alias), and PostgreSQL 16 with VectorChord (ghcr.io/immich-app/postgres:16-vectorchord0.3.0).',
+					'In Docker Compose, these services communicate over an implicit bridge network. In QuadletGen, compiling the Immich stack outputs four dedicated .container units and one shared immich.network file. Each container attaches via Network=immich.network and NetworkAlias directives, so immich-server reaches redis:6379 and database:5432 unchanged while binding the host media library to /data.',
 				],
 				codes: [
 					{
 						title: 'Immich stack unit orchestration overview',
 						code: `# Unit dependency graph generated for Immich
-immich-postgres.container -> Storage: immich-pgdata.volume
-immich-redis.container    -> Storage: in-memory cache
-immich-machine-learning   -> Storage: immich-model-cache.volume
-immich-server             -> Storage: /srv/photos (bind mount)`,
+database.container                -> Storage: pgdata.volume (PostgreSQL 16 + VectorChord)
+redis.container                   -> Storage: in-memory cache (Valkey 8, alias redis)
+immich-machine-learning.container -> Storage: model-cache.volume
+immich-server.container           -> Storage: /srv/immich/library:/data (bind mount)`,
 					},
 				],
 			},
@@ -475,8 +475,36 @@ immich-server             -> Storage: /srv/photos (bind mount)`,
 				eyebrow: 'Storage Design',
 				heading: 'Hybrid Storage Design for Databases and Large Media Libraries',
 				paragraphs: [
-					'Self-hosted deployments require a hybrid storage model: small, high-churn state (such as PostgreSQL database directories and vector embeddings) should use named Podman volumes (.volume units) stored in ~/.local/share/containers/storage/volumes/.',
-					'Large media libraries (such as original RAW photos and video files) should reside on dedicated host storage partitions bind mounted with :z or :Z flags. This keeps backup policies separated and prevents container storage engines from duplicating multi-terabyte libraries.',
+					'Self-hosted deployments require a hybrid storage model: small, high-churn state (such as PostgreSQL 16 VectorChord database directories and machine-learning model caches) should use named Podman volumes (.volume units) stored in ~/.local/share/containers/storage/volumes/.',
+					'Large media libraries (such as original RAW photos and video files) should reside on dedicated host storage partitions bind mounted to /data with :z or :Z flags where SELinux enforcing applies. If you are migrating an older Immich Compose file that mapped /usr/src/app/upload, keep the same host folder and update the container target path to /data so thumbnails, uploads, and encoded videos stay in place.',
+				],
+			},
+			{
+				id: 'immich-pod-vs-network',
+				eyebrow: 'Topology & Boot',
+				heading: 'Pod=immich.pod vs Network=immich.network, TimeoutStartSec=900, and Linger',
+				paragraphs: [
+					'Podman Quadlet supports two ways to wire a multi-container Immich stack: attaching each .container unit to a shared Network=immich.network (default output here) or grouping the units under a Podman 5.0+ Pod=immich.pod unit. Pick the topology that matches your upgrade and networking workflow.',
+				],
+				bullets: [
+					'Network=immich.network (default): keeps Docker Compose DNS hostnames (DB_HOSTNAME=database, REDIS_HOSTNAME=redis) via aardvark-dns, lets each container declare its own PublishPort= and restart independently, and works on both Podman 4.4+ and Podman 5.x.',
+					'Pod=immich.pod (Podman 5.0+): shares one network namespace across all four containers so services talk over 127.0.0.1 (change DB_HOSTNAME and REDIS_HOSTNAME to 127.0.0.1), moves PublishPort=2283:2283 into immich.pod, and starts or stops the entire stack as one pod unit.',
+					'TimeoutStartSec=900 under [Service]: add this to immich-server.container and immich-machine-learning.container so first-boot image pulls and ML model downloads do not trip systemd default 90-second startup timeouts.',
+					'loginctl enable-linger "$USER": enable user lingering on the rootless host account so ~/.config/containers/systemd/ units boot automatically before any SSH session and stay running after logout.',
+				],
+				codes: [
+					{
+						title: 'Recommended [Service] timeout and rootless boot commands',
+						code: `# Add under [Service] in immich-server.container and immich-machine-learning.container
+[Service]
+Restart=always
+TimeoutStartSec=900
+
+# Enable rootless boot persistence and activate the generated stack
+loginctl enable-linger "$USER"
+systemctl --user daemon-reload
+systemctl --user start immich-server.service`,
+					},
 				],
 			},
 			{
