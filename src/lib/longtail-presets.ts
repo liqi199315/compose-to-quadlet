@@ -407,10 +407,10 @@ sudo systemctl restart systemd-resolved`,
 		h1: 'Jellyfin Podman Quadlet with hardware transcoding',
 		seoTitle: 'Jellyfin Podman Quadlet | /dev/dri Transcode | QuadletGen',
 		metaDescription:
-			'Migrate the existing Jellyfin docker run template to Quadlet with /dev/dri, GroupAdd=keep-groups, UserNS=keep-id, and SELinux device notes.',
+			'Generate a rootless Jellyfin Podman Quadlet with /dev/dri hardware transcoding, keep-groups, and keep-id in your browser. Includes SELinux and GPU permission checks.',
 		primaryKeyword: 'jellyfin podman quadlet',
 		heroSummary:
-			'The Docker Run converter already ships a Jellyfin docker run sample. This page loads that same template, with rootless scope and private SELinux labels selected, and explains the /dev/dri lines the unit needs for Intel Quick Sync or AMD VAAPI. It does not add a second Jellyfin template.',
+			'Generate a rootless Jellyfin Podman Quadlet unit with /dev/dri Intel Quick Sync or AMD VAAPI hardware transcoding directly in your browser. Review AddDevice=, GroupAdd=keep-groups, UserNS=keep-id, and SELinux mount labels before exporting your systemd unit with zero uploads.',
 		defaultInputMode: 'docker-run',
 		defaultTemplateId: 'docker-run-jellyfin',
 		defaultOptions: {
@@ -498,6 +498,34 @@ Volume=/srv/media:/media:ro,Z`,
 						title: 'SELinux boolean from the Jellyfin container docs',
 						code: `sestatus
 sudo setsebool -P container_use_dri_devices 1`,
+					},
+				],
+				tables: [
+					{
+						caption: 'Four-item Jellyfin hardware transcoding failure self-check table',
+						headers: ['Check item', 'What to verify', 'Fix when transcoding fails'],
+						rows: [
+							[
+								'render / video group membership',
+								'Run id and getent group render video; inspect ls -l /dev/dri for renderD128 ownership.',
+								'Add your rootless user to both render and video, start a fresh login session, and keep GroupAdd=keep-groups in the unit.',
+							],
+							[
+								'UserNS=keep-id UID/GID match',
+								'Confirm host id -u and id -g match User=1000:1000 and own /srv/jellyfin and /srv/media.',
+								'Update User= to your actual UID:GID (or chown the data directories) so Jellyfin can read media and write transcode cache.',
+							],
+							[
+								'SELinux container_use_dri_devices boolean',
+								'Check sestatus and getsebool container_use_dri_devices on container-selinux 2.226 or newer.',
+								'Run sudo setsebool -P container_use_dri_devices 1 instead of enabling privileged mode or turning off SELinux.',
+							],
+							[
+								'Shared media (:z) vs private (:Z) label',
+								'Check whether another container (such as *arr or sync sidecars) mounts /srv/media.',
+								'Keep :Z for Jellyfin-only config and cache; switch shared media mounts to :z so sibling containers do not hit permission denied.',
+							],
+						],
 					},
 				],
 				links: [

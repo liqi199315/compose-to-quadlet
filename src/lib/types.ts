@@ -66,6 +66,12 @@ export interface GuideCodeBlock {
 	code: string;
 }
 
+export interface GuideTable {
+	caption: string;
+	headers: string[];
+	rows: string[][];
+}
+
 export interface GuideSection {
 	id: string;
 	eyebrow: string;
@@ -73,6 +79,7 @@ export interface GuideSection {
 	paragraphs: string[];
 	bullets?: string[];
 	codes?: GuideCodeBlock[];
+	tables?: GuideTable[];
 	links?: { href: string; label: string; external?: boolean }[];
 }
 
