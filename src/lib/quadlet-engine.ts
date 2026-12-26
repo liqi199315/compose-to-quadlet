@@ -1,4 +1,4 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import type {
 	ConversionWarning,
 	GeneratedUnitFile,
@@ -821,7 +821,10 @@ function collectComposeSecretModeSources(
 	docNode: ReturnType<typeof parseDocument>,
 ): Map<string, Array<string | number | undefined>> {
 	const result = new Map<string, Array<string | number | undefined>>();
-	const servicesNode = yamlMapGet(docNode.contents, 'services');
+	// Read the original scalar even for aliases. toJS() turns plain 0400 into decimal 400.
+	const resolve = (node: unknown): unknown => (isAlias(node) ? node.resolve(docNode) : node);
+	const get = (node: unknown, key: string) => resolve(yamlMapGet(resolve(node), key));
+	const servicesNode = get(docNode.contents, 'services');
 	if (!isMap(servicesNode)) {
 		return result;
 	}
@@ -830,13 +833,13 @@ function collectComposeSecretModeSources(
 			continue;
 		}
 		const serviceKey = String(pair.key.value);
-		const secretsNode = yamlMapGet(pair.value, 'secrets');
+		const secretsNode = get(pair.value, 'secrets');
 		if (!isSeq(secretsNode)) {
 			continue;
 		}
 		const modes: Array<string | number | undefined> = [];
 		for (const item of secretsNode.items) {
-			const modeNode = yamlMapGet(item, 'mode');
+			const modeNode = get(item, 'mode');
 			if (isScalar(modeNode)) {
 				if (modeNode.type === 'PLAIN' && typeof modeNode.source === 'string') {
 					modes.push(modeNode.source);

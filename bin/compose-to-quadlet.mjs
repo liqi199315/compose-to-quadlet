@@ -48,7 +48,7 @@ var require_identity = __commonJS({
     var SCALAR = /* @__PURE__ */ Symbol.for("yaml.scalar");
     var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
-    var isAlias = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
+    var isAlias2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === ALIAS;
     var isDocument = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === DOC;
     var isMap2 = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === MAP;
     var isPair = (node) => !!node && typeof node === "object" && node[NODE_TYPE] === PAIR;
@@ -83,7 +83,7 @@ var require_identity = __commonJS({
     exports.SCALAR = SCALAR;
     exports.SEQ = SEQ;
     exports.hasAnchor = hasAnchor;
-    exports.isAlias = isAlias;
+    exports.isAlias = isAlias2;
     exports.isCollection = isCollection;
     exports.isDocument = isDocument;
     exports.isMap = isMap2;
@@ -7368,7 +7368,16 @@ var require_dist = __commonJS({
 });
 
 // src/cli.ts
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  writeFileSync
+} from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
@@ -7995,7 +8004,9 @@ function yamlMapGet(node, key) {
 }
 function collectComposeSecretModeSources(docNode) {
   const result = /* @__PURE__ */ new Map();
-  const servicesNode = yamlMapGet(docNode.contents, "services");
+  const resolve = (node) => (0, import_yaml.isAlias)(node) ? node.resolve(docNode) : node;
+  const get = (node, key) => resolve(yamlMapGet(resolve(node), key));
+  const servicesNode = get(docNode.contents, "services");
   if (!(0, import_yaml.isMap)(servicesNode)) {
     return result;
   }
@@ -8004,13 +8015,13 @@ function collectComposeSecretModeSources(docNode) {
       continue;
     }
     const serviceKey = String(pair.key.value);
-    const secretsNode = yamlMapGet(pair.value, "secrets");
+    const secretsNode = get(pair.value, "secrets");
     if (!(0, import_yaml.isSeq)(secretsNode)) {
       continue;
     }
     const modes = [];
     for (const item of secretsNode.items) {
-      const modeNode = yamlMapGet(item, "mode");
+      const modeNode = get(item, "mode");
       if ((0, import_yaml.isScalar)(modeNode)) {
         if (modeNode.type === "PLAIN" && typeof modeNode.source === "string") {
           modes.push(modeNode.source);
@@ -9261,7 +9272,8 @@ function buildZipArchive(files) {
     const cleanName = sanitizeArchiveFilename(file.filename);
     const nameBytes = UTF8_ENCODER.encode(cleanName);
     const dataBytes = UTF8_ENCODER.encode(file.content);
-    const unixMode = cleanName.endsWith(".env") ? 33152 : 33188;
+    const isEnv = file.unitType === "env" || cleanName.endsWith(".env");
+    const unixMode = isEnv ? 33152 : 33188;
     prepared.push({
       nameBytes,
       dataBytes,
@@ -9572,6 +9584,16 @@ EXAMPLES:
 Online Web Tool: https://quadletgen.com`;
   console.log(helpText);
 }
+function writePrivateExport(target, content) {
+  const dir = mkdtempSync(path.join(path.dirname(target), ".quadlet-"));
+  try {
+    const staged = path.join(dir, "export");
+    writeFileSync(staged, content, { mode: 384, flag: "wx" });
+    renameSync(staged, target);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 async function runCli(argv) {
   let args;
   try {
@@ -9624,13 +9646,16 @@ async function runCli(argv) {
   }
   const stackName = args.stackName || inferredStack;
   const envFileBaseDir = args.inputPath ? path.dirname(path.resolve(process.cwd(), args.inputPath)) : process.cwd();
+  const envInputs = /* @__PURE__ */ new Map();
   const resolveEnvFile = (envFilePath) => {
     const candidate = path.isAbsolute(envFilePath) ? envFilePath : path.resolve(envFileBaseDir, envFilePath);
     try {
       if (!existsSync(candidate)) {
         return null;
       }
-      return readFileSync(candidate, "utf8");
+      const content = readFileSync(candidate, "utf8");
+      envInputs.set(realpathSync(candidate), content);
+      return content;
     } catch {
       return null;
     }
@@ -9654,13 +9679,22 @@ async function runCli(argv) {
       console.error(`Warning: ${prefix}${warning.message}`);
     }
   }
+  function writeExport(target, content, sensitive) {
+    const original = existsSync(target) ? envInputs.get(realpathSync(target)) : void 0;
+    if (original !== void 0) {
+      if (original !== content) throw new Error(`Refusing to overwrite input ${target}`);
+      return;
+    }
+    if (sensitive) writePrivateExport(target, content);
+    else writeFileSync(target, content);
+  }
   if (args.outDir) {
     const resolvedOutDir = path.resolve(process.cwd(), args.outDir);
     try {
       mkdirSync(resolvedOutDir, { recursive: true });
       for (const file of result.files) {
         const filePath = path.join(resolvedOutDir, file.filename);
-        writeFileSync(filePath, file.content, "utf8");
+        writeExport(filePath, file.content, file.unitType === "env");
       }
       console.error(
         `Successfully wrote ${result.files.length} Quadlet file(s) to ${resolvedOutDir}`
@@ -9679,7 +9713,7 @@ async function runCli(argv) {
       const zipBytes = buildZipArchive(
         buildExportEntries(result.files, stackName, result.warnings)
       );
-      writeFileSync(resolvedZipPath, zipBytes);
+      writeExport(resolvedZipPath, zipBytes, result.files.some((file) => file.unitType === "env"));
       console.error(
         `Successfully exported ${result.files.length} Quadlet file(s) to ${resolvedZipPath}`
       );

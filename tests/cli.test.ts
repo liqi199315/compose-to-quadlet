@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -225,6 +225,27 @@ secrets:
 		);
 	});
 
+	it('restricts new and overwritten env files and their ZIP to the owner', () => {
+		const compose = path.join(tempDir, 'app.yaml');
+		const out = path.join(tempDir, 'units');
+		const env = path.join(out, 'prod.env.local');
+		const zip = path.join(tempDir, 'units.zip');
+		const unit = path.join(out, 'app.container');
+		writeFileSync(compose, 'services:\n  app:\n    image: nginx\n    env_file: prod.env.local\n');
+		for (const value of ['first', 'second']) {
+			writeFileSync(path.join(tempDir, 'prod.env.local'), `TOKEN=${value}\n`);
+			const res = runCli(['--input', compose, '--out-dir', out, '--zip', zip]);
+			expect(res.status).toBe(0);
+			for (const file of [env, zip]) {
+				expect(readFileSync(file, 'utf8')).toContain(`TOKEN=${value}\n`);
+				expect(statSync(file).mode & 0o777).toBe(0o600);
+				if (value === 'first') chmodSync(file, 0o644);
+			}
+			if (value === 'first') chmodSync(unit, 0o640);
+			else expect(statSync(unit).mode & 0o777).toBe(0o640);
+		}
+	});
+
 	it('warns and lists a missing env_file in the ZIP README instead of inventing content', () => {
 		const composePath = path.join(tempDir, 'missing-env.yaml');
 		const composeYaml = `services:
@@ -265,6 +286,7 @@ secrets:
 		const envPath = path.join(tempDir, 'demo.env');
 		const originalEnv = 'APP_MODE=production\nPUBLIC_URL=https://demo.example.com\n';
 		writeFileSync(envPath, originalEnv, 'utf8');
+		chmodSync(envPath, 0o644);
 
 		const res = runCli([
 			'--input',
@@ -278,6 +300,8 @@ secrets:
 
 		expect(res.status).toBe(0);
 		expect(readFileSync(envPath, 'utf8')).toBe(originalEnv);
+		expect(statSync(envPath).mode & 0o777).toBe(0o644);
+		expect(statSync(path.join(tempDir, 'demo.secrets.env')).mode & 0o777).toBe(0o600);
 		expect(existsSync(path.join(tempDir, 'demo.secrets.env'))).toBe(true);
 		expect(readFileSync(path.join(tempDir, 'demo.secrets.env'), 'utf8')).toContain(
 			'API_TOKEN=change-me',
