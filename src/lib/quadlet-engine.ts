@@ -1,4 +1,13 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import {
+	type Alias,
+	type Node as YamlNode,
+	isAlias,
+	isMap,
+	isScalar,
+	isSeq,
+	parseDocument,
+	visit,
+} from 'yaml';
 import type {
 	ConversionWarning,
 	GeneratedUnitFile,
@@ -805,38 +814,56 @@ function parseComposeYamlInput(rawInput: string, stackName: string): ParseResult
 	return { ok: true, value: stack };
 }
 
-function yamlMapGet(node: unknown, key: string): unknown {
-	if (!isMap(node)) {
-		return undefined;
-	}
-	for (const pair of node.items) {
-		if (isScalar(pair.key) && String(pair.key.value) === key) {
-			return pair.value;
-		}
-	}
-	return undefined;
+function indexYamlAliases(doc: ReturnType<typeof parseDocument>) {
+	const anchors = new Map<string, YamlNode>();
+	const aliases = new Map<Alias, YamlNode | undefined>();
+	// Bind each alias to the most recent preceding definition in one document traversal.
+	visit(doc, {
+		Node(_, node) {
+			if (isAlias(node)) aliases.set(node, anchors.get(node.source));
+			else if (node.anchor) anchors.set(node.anchor, node);
+		},
+	});
+	return aliases;
 }
 
 function collectComposeSecretModeSources(
 	docNode: ReturnType<typeof parseDocument>,
 ): Map<string, Array<string | number | undefined>> {
 	const result = new Map<string, Array<string | number | undefined>>();
-	const servicesNode = yamlMapGet(docNode.contents, 'services');
+	// Read the original scalar even for aliases. toJS() turns plain 0400 into decimal 400.
+	let aliases: ReturnType<typeof indexYamlAliases> | undefined;
+	function resolve(node: unknown): unknown {
+		if (!isAlias(node)) return node;
+		aliases ??= indexYamlAliases(docNode);
+		return aliases.get(node);
+	}
+	function get(node: unknown, key: string): unknown {
+		const map = resolve(node);
+		if (!isMap(map)) return undefined;
+		for (const pair of map.items) {
+			const name = resolve(pair.key);
+			if (isScalar(name) && String(name.value) === key) return resolve(pair.value);
+		}
+		return undefined;
+	}
+	const servicesNode = get(docNode.contents, 'services');
 	if (!isMap(servicesNode)) {
 		return result;
 	}
 	for (const pair of servicesNode.items) {
-		if (!isScalar(pair.key)) {
+		const name = resolve(pair.key);
+		if (!isScalar(name)) {
 			continue;
 		}
-		const serviceKey = String(pair.key.value);
-		const secretsNode = yamlMapGet(pair.value, 'secrets');
+		const serviceKey = String(name.value);
+		const secretsNode = get(pair.value, 'secrets');
 		if (!isSeq(secretsNode)) {
 			continue;
 		}
 		const modes: Array<string | number | undefined> = [];
 		for (const item of secretsNode.items) {
-			const modeNode = yamlMapGet(item, 'mode');
+			const modeNode = get(item, 'mode');
 			if (isScalar(modeNode)) {
 				if (modeNode.type === 'PLAIN' && typeof modeNode.source === 'string') {
 					modes.push(modeNode.source);

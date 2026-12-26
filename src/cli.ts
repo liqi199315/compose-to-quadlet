@@ -1,4 +1,13 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { convertToQuadlet, type EnvFileResolver } from './lib/quadlet-engine';
@@ -192,6 +201,18 @@ Online Web Tool: https://quadletgen.com`;
 	console.log(helpText);
 }
 
+function writePrivateExport(target: string, content: string | Uint8Array): void {
+	// A mode passed to writeFileSync alone would leave existing 0644 files world-readable.
+	const dir = mkdtempSync(path.join(path.dirname(target), '.quadlet-'));
+	try {
+		const staged = path.join(dir, 'export');
+		writeFileSync(staged, content, { mode: 0o600, flag: 'wx' });
+		renameSync(staged, target);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
 export async function runCli(argv: string[]): Promise<number> {
 	let args: CliParsedArgs;
 	try {
@@ -254,6 +275,7 @@ export async function runCli(argv: string[]): Promise<number> {
 	const envFileBaseDir = args.inputPath
 		? path.dirname(path.resolve(process.cwd(), args.inputPath))
 		: process.cwd();
+	const envInputs = new Map<string, string>();
 	const resolveEnvFile: EnvFileResolver = (envFilePath) => {
 		const candidate = path.isAbsolute(envFilePath)
 			? envFilePath
@@ -262,7 +284,9 @@ export async function runCli(argv: string[]): Promise<number> {
 			if (!existsSync(candidate)) {
 				return null;
 			}
-			return readFileSync(candidate, 'utf8');
+			const content = readFileSync(candidate, 'utf8');
+			envInputs.set(realpathSync(candidate), content);
+			return content;
 		} catch {
 			return null;
 		}
@@ -291,13 +315,24 @@ export async function runCli(argv: string[]): Promise<number> {
 		}
 	}
 
+	function writeExport(target: string, content: string | Uint8Array, sensitive: boolean): void {
+		// An in-place export may already refer to the original env_file.
+		const original = existsSync(target) ? envInputs.get(realpathSync(target)) : undefined;
+		if (original !== undefined) {
+			if (original !== content) throw new Error(`Refusing to overwrite input ${target}`);
+			return;
+		}
+		if (sensitive) writePrivateExport(target, content);
+		else writeFileSync(target, content);
+	}
+
 	if (args.outDir) {
 		const resolvedOutDir = path.resolve(process.cwd(), args.outDir);
 		try {
 			mkdirSync(resolvedOutDir, { recursive: true });
 			for (const file of result.files) {
 				const filePath = path.join(resolvedOutDir, file.filename);
-				writeFileSync(filePath, file.content, 'utf8');
+				writeExport(filePath, file.content, file.unitType === 'env');
 			}
 			console.error(
 				`Successfully wrote ${result.files.length} Quadlet file(s) to ${resolvedOutDir}`,
@@ -317,7 +352,7 @@ export async function runCli(argv: string[]): Promise<number> {
 			const zipBytes = buildZipArchive(
 				buildExportEntries(result.files, stackName, result.warnings),
 			);
-			writeFileSync(resolvedZipPath, zipBytes);
+			writeExport(resolvedZipPath, zipBytes, result.files.some((file) => file.unitType === 'env'));
 			console.error(
 				`Successfully exported ${result.files.length} Quadlet file(s) to ${resolvedZipPath}`,
 			);

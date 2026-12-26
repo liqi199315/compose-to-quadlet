@@ -1,4 +1,10 @@
-import type { ConversionWarning } from './types';
+import type { ConversionWarning, GeneratedUnitFile } from './types';
+
+interface ExportEntry {
+	filename: string;
+	content: string;
+	unitType?: GeneratedUnitFile['unitType'];
+}
 
 const LOCAL_FILE_HEADER_SIG = 0x04034b50;
 const CENTRAL_DIR_HEADER_SIG = 0x02014b50;
@@ -63,7 +69,7 @@ interface PreparedEntry {
 }
 
 export function buildZipArchive(
-	files: Array<{ filename: string; content: string }>,
+	files: ExportEntry[],
 ): Uint8Array<ArrayBuffer> {
 	const { dosTime, dosDate } = encodeDosDateTime(new Date());
 	const prepared: PreparedEntry[] = [];
@@ -75,7 +81,8 @@ export function buildZipArchive(
 		const cleanName = sanitizeArchiveFilename(file.filename);
 		const nameBytes = UTF8_ENCODER.encode(cleanName);
 		const dataBytes = UTF8_ENCODER.encode(file.content);
-		const unixMode = cleanName.endsWith('.env') ? 0o100600 : 0o100644;
+		const isEnv = file.unitType === 'env' || cleanName.endsWith('.env');
+		const unixMode = isEnv ? 0o100600 : 0o100644;
 
 		prepared.push({
 			nameBytes,
@@ -251,10 +258,10 @@ export function formatDependencySkipReport(
 }
 
 export function buildExportEntries(
-	files: Array<{ filename: string; content: string }>,
+	files: ExportEntry[],
 	stackName: string,
 	warnings: ConversionWarning[],
-): Array<{ filename: string; content: string }> {
+): ExportEntry[] {
 	const report = formatDependencySkipReport(stackName, warnings);
 	if (!report) {
 		return files;

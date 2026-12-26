@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { convertToQuadlet, qualifyImageName } from '../src/lib/quadlet-engine';
 import { SAMPLE_TEMPLATES } from '../src/lib/sample-templates';
 import type { QuadletConvertOptions, SampleTemplateId } from '../src/lib/types';
-import { buildZipArchive, computeCrc32, formatDependencySkipReport } from '../src/lib/zip-packager';
+import {
+	buildExportEntries,
+	buildZipArchive,
+	computeCrc32,
+	formatDependencySkipReport,
+} from '../src/lib/zip-packager';
 
 const DEFAULT_OPTIONS: QuadletConvertOptions = {
 	stackName: 'demo',
@@ -575,6 +580,53 @@ services:
 		expect(res.files[0]!.content).toContain('Image=localhost/custom-custom-api:latest');
 	});
 
+	it('preserves octal secret permissions through YAML aliases', () => {
+		const yaml = `
+x-private: &private 0400
+x-token: &token { source: token, mode: 0440 }
+services:
+  web:
+    image: nginx
+    secrets:
+      - source: key
+        mode: *private
+      - *token
+`;
+		const res = convertToQuadlet(yaml, DEFAULT_OPTIONS);
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const web = res.files.find((file) => file.filename === 'web.container')!;
+		expect(web.content).toContain('Secret=key,type=mount,mode=0400');
+		expect(web.content).toContain('Secret=token,type=mount,mode=0440');
+	});
+
+	it('preserves secret modes with aliased keys and uses the preceding anchor definition', () => {
+		const yaml = `
+x-name: &service web
+x-mode-key: &key mode
+x-owner: &permissions 0400
+services:
+  *service :
+    image: nginx
+    secrets:
+      - source: owner
+        mode: *permissions
+      - source: group
+        mode: &permissions 0440
+      - source: shared
+        *key : *permissions
+`;
+		const res = convertToQuadlet(yaml, DEFAULT_OPTIONS);
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const web = res.files.find((file) => file.filename === 'web.container')!;
+		expect(web.content).toContain('Secret=owner,type=mount,mode=0400');
+		expect(web.content).toContain('Secret=group,type=mount,mode=0440');
+		expect(web.content).toContain('Secret=shared,type=mount,mode=0440');
+	});
+
 	it('emits Secret= directives for Compose secrets short and long syntax with provisioning guidance', () => {
 		const yaml = `
 services:
@@ -971,6 +1023,34 @@ describe('SAMPLE_TEMPLATES and buildZipArchive', () => {
 	it('computes standard IEEE 802.3 CRC32 checksums accurately', () => {
 		const bytes = new TextEncoder().encode('123456789');
 		expect(computeCrc32(bytes)).toBe(0xcbf43926);
+	});
+
+	it('marks bundled env files as owner-only in the ZIP regardless of filename', () => {
+		const yaml = `
+services:
+  app:
+    image: nginx
+    env_file: [prod.env.local, .env]
+`;
+		const res = convertToQuadlet(yaml, DEFAULT_OPTIONS, () => 'TOKEN=sample\n');
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const zip = buildZipArchive(buildExportEntries(res.files, 'demo', res.warnings));
+		const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+		const end = zip.length - 22;
+		const modes = new Map<string, number>();
+		let offset = view.getUint32(end + 16, true);
+		while (offset < end) {
+			expect(view.getUint32(offset, true)).toBe(0x02014b50);
+			const length = view.getUint16(offset + 28, true);
+			const name = new TextDecoder().decode(zip.subarray(offset + 46, offset + 46 + length));
+			modes.set(name, (view.getUint32(offset + 38, true) >>> 16) & 0o777);
+			offset += 46 + length + view.getUint16(offset + 30, true) + view.getUint16(offset + 32, true);
+		}
+		expect(modes.get('prod.env.local')).toBe(0o600);
+		expect(modes.get('env')).toBe(0o600);
+		expect(modes.get('app.container')).toBe(0o644);
 	});
 
 	it('builds a valid uncompressed PKZIP archive with local headers, central directory, CRC32, and EOCD', () => {

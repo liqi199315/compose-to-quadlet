@@ -7,6 +7,8 @@ const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://quadletgen.com').replac
 export default defineConfig({
 	site: siteUrl,
 	output: 'static',
+	// Preserve spacing between inline elements in the guide menus.
+	compressHTML: true,
 	trailingSlash: 'always',
 	integrations: [
 		sitemap({
