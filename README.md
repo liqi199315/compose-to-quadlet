@@ -2,8 +2,8 @@
 
 [![Try it in browser (zero upload)](https://img.shields.io/badge/Try%20it%20in%20browser-zero%20upload-0ea5e9?style=flat-square)](https://quadletgen.com)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald?style=flat-square)](https://opensource.org/licenses/MIT)
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D18-334155?style=flat-square&logo=node.js)](https://nodejs.org)
-[![Astro 5](https://img.shields.io/badge/Astro-5-ff5d01?style=flat-square&logo=astro)](https://astro.build)
+[![Node.js for builds](https://img.shields.io/badge/Node.js_build-%3E%3D22.23.4-334155?style=flat-square&logo=node.js)](https://nodejs.org)
+[![Astro 7](https://img.shields.io/badge/Astro-7-ff5d01?style=flat-square&logo=astro)](https://astro.build)
 
 > Convert Docker Compose YAML stacks and docker run CLI commands into declarative Podman 4.4+ systemd Quadlet unit files (`.container`, `.network`, `.volume`, `.env`) in browser RAM or directly from your terminal.
 
@@ -134,7 +134,7 @@ QuadletGen publishes 21 indexed static routes (18 converter workbench routes and
 
 ## Local Verification
 
-Run all checks from this directory:
+Use Node.js 22.23.4 or later for the Astro build and run `npm ci` from this directory. The bundled CLI still targets Node.js 18.
 
 ```bash
 # Run Vitest unit tests (engine and standalone CLI)
