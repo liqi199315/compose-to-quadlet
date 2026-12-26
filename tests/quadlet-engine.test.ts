@@ -601,6 +601,32 @@ services:
 		expect(web.content).toContain('Secret=token,type=mount,mode=0440');
 	});
 
+	it('preserves secret modes with aliased keys and uses the preceding anchor definition', () => {
+		const yaml = `
+x-name: &service web
+x-mode-key: &key mode
+x-owner: &permissions 0400
+services:
+  *service :
+    image: nginx
+    secrets:
+      - source: owner
+        mode: *permissions
+      - source: group
+        mode: &permissions 0440
+      - source: shared
+        *key : *permissions
+`;
+		const res = convertToQuadlet(yaml, DEFAULT_OPTIONS);
+		expect(res.ok).toBe(true);
+		if (!res.ok) return;
+
+		const web = res.files.find((file) => file.filename === 'web.container')!;
+		expect(web.content).toContain('Secret=owner,type=mount,mode=0400');
+		expect(web.content).toContain('Secret=group,type=mount,mode=0440');
+		expect(web.content).toContain('Secret=shared,type=mount,mode=0440');
+	});
+
 	it('emits Secret= directives for Compose secrets short and long syntax with provisioning guidance', () => {
 		const yaml = `
 services:
